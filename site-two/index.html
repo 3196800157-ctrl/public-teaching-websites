@@ -1,0 +1,2230 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI辅助电视制作课堂教学诊断台</title>
+<style>
+/* SECTION: base */
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  background:#070b16;
+  color:#dbe4f3;
+  line-height:1.6;
+  font-size:15px;
+  background-image:
+    radial-gradient(1100px 520px at 12% -8%,rgba(34,211,238,.13),transparent 62%),
+    radial-gradient(900px 460px at 92% 4%,rgba(251,146,60,.10),transparent 60%);
+  background-attachment:fixed;
+}
+.wrap{max-width:1420px;margin:0 auto;padding:0 18px 70px}
+h1,h2,h3,h4{margin:0;line-height:1.3;font-weight:650}
+p{margin:0}
+button{font-family:inherit;cursor:pointer}
+canvas{display:block;max-width:100%}
+.mono{font-family:"SF Mono",Consolas,"Courier New",monospace}
+
+/* SECTION: header */
+.hd{
+  position:sticky;top:0;z-index:60;
+  background:rgba(7,11,22,.9);
+  backdrop-filter:blur(14px);
+  border-bottom:1px solid rgba(120,160,220,.16);
+}
+.hd-in{max-width:1420px;margin:0 auto;padding:12px 18px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:11px;min-width:0}
+.logo{
+  width:38px;height:38px;flex:0 0 38px;border-radius:10px;
+  background:linear-gradient(135deg,#22d3ee,#6366f1);
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 0 18px rgba(34,211,238,.42);
+}
+.logo svg{width:21px;height:21px;fill:#04121a}
+.brand-txt{min-width:0}
+.brand-txt h1{font-size:16.5px;color:#f2f7ff;letter-spacing:.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brand-txt p{font-size:11.5px;color:#7e93b5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hd-right{margin-left:auto;display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+
+/* SECTION: switch & controls */
+.sw{
+  display:flex;background:rgba(20,30,52,.85);border:1px solid rgba(120,160,220,.2);
+  border-radius:9px;padding:3px;gap:2px;
+}
+.sw button{
+  border:0;background:transparent;color:#8ba0c4;padding:6px 13px;border-radius:7px;
+  font-size:12.5px;font-weight:600;transition:.18s;white-space:nowrap;min-height:32px;
+}
+.sw button.on{background:linear-gradient(135deg,#22d3ee,#3b82f6);color:#04121a;box-shadow:0 2px 10px rgba(34,211,238,.32)}
+.sw button:not(.on):hover{color:#cfe0f5;background:rgba(255,255,255,.05)}
+select,.sel{
+  background:rgba(20,30,52,.85);border:1px solid rgba(120,160,220,.22);color:#dbe4f3;
+  border-radius:9px;padding:7px 11px;font-size:12.5px;min-height:38px;max-width:230px;
+}
+select:focus{outline:2px solid rgba(34,211,238,.5);outline-offset:1px}
+
+/* SECTION: nav */
+.nav{
+  display:flex;gap:6px;overflow-x:auto;padding:9px 18px 11px;
+  max-width:1420px;margin:0 auto;scrollbar-width:thin;
+  -webkit-overflow-scrolling:touch;
+}
+.nav::-webkit-scrollbar{height:4px}
+.nav::-webkit-scrollbar-thumb{background:rgba(120,160,220,.3);border-radius:3px}
+.nav a{
+  flex:0 0 auto;padding:6px 13px;border-radius:20px;font-size:12.5px;font-weight:550;
+  color:#8ba0c4;text-decoration:none;border:1px solid rgba(120,160,220,.16);
+  background:rgba(16,24,42,.6);transition:.18s;white-space:nowrap;
+}
+.nav a:hover,.nav a.on{color:#04121a;background:linear-gradient(135deg,#22d3ee,#60a5fa);border-color:transparent}
+
+/* SECTION: cards */
+.sec{margin-top:26px;scroll-margin-top:118px}
+.sec-hd{display:flex;align-items:baseline;gap:11px;flex-wrap:wrap;margin-bottom:13px}
+.sec-hd .no{
+  font-size:11px;font-weight:700;color:#22d3ee;letter-spacing:1.4px;
+  background:rgba(34,211,238,.1);border:1px solid rgba(34,211,238,.26);
+  padding:3px 9px;border-radius:6px;
+}
+.sec-hd h2{font-size:19px;color:#f2f7ff}
+.sec-hd .sub{font-size:12.5px;color:#7e93b5;flex:1 1 200px;min-width:0}
+.card{
+  background:linear-gradient(168deg,rgba(21,30,52,.86),rgba(14,20,36,.9));
+  border:1px solid rgba(120,160,220,.15);border-radius:14px;padding:16px;
+  box-shadow:0 6px 22px rgba(0,0,0,.24);
+}
+.card-t{font-size:13.5px;font-weight:650;color:#c3d3ec;margin-bottom:11px;display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.dot{width:7px;height:7px;border-radius:50%;background:#22d3ee;flex:0 0 7px;box-shadow:0 0 8px #22d3ee}
+.grid{display:grid;gap:13px}
+.g-metric{grid-template-columns:repeat(auto-fit,minmax(158px,1fr))}
+.g-2{grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr))}
+.g-3{grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))}
+
+/* SECTION: metrics */
+.mt{position:relative;overflow:hidden;padding:14px}
+.mt::after{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--ac,#22d3ee)}
+.mt-lb{font-size:11.5px;color:#7e93b5;margin-bottom:5px;display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.mt-vl{font-size:26px;font-weight:700;color:#f2f7ff;line-height:1.15;letter-spacing:-.4px}
+.mt-vl .u{font-size:12px;font-weight:600;color:#8ba0c4;margin-left:3px}
+.mt-bar{height:4px;border-radius:3px;background:rgba(120,160,220,.16);margin-top:9px;overflow:hidden}
+.mt-bar i{display:block;height:100%;border-radius:3px;background:var(--ac,#22d3ee);transition:width .7s cubic-bezier(.3,1,.4,1)}
+.mt-tg{font-size:11px;color:#6f83a6;margin-top:6px}
+.tag{display:inline-block;padding:1.5px 7px;border-radius:5px;font-size:10.5px;font-weight:650;line-height:1.5}
+.tag.ok{background:rgba(52,211,153,.15);color:#5ee8b0;border:1px solid rgba(52,211,153,.3)}
+.tag.warn{background:rgba(251,191,36,.15);color:#fcd34d;border:1px solid rgba(251,191,36,.3)}
+.tag.bad{background:rgba(239,68,68,.15);color:#fca5a5;border:1px solid rgba(239,68,68,.3)}
+.tag.info{background:rgba(34,211,238,.13);color:#67e8f9;border:1px solid rgba(34,211,238,.28)}
+
+/* SECTION: score ring */
+.ring-row{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.ring{position:relative;width:118px;height:118px;flex:0 0 118px}
+.ring canvas{width:118px;height:118px}
+.ring-c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.ring-c b{font-size:27px;color:#f2f7ff;line-height:1;font-weight:700}
+.ring-c span{font-size:10.5px;color:#7e93b5;margin-top:3px}
+
+/* SECTION: charts */
+.ch{position:relative}
+.ch canvas{width:100%;height:var(--h,190px)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:11.5px;color:#8ba0c4;margin-top:9px}
+.legend i{display:inline-block;width:15px;height:2.5px;border-radius:2px;margin-right:5px;vertical-align:middle}
+
+/* SECTION: timeline */
+.tl-wrap{overflow-x:auto;padding-bottom:6px;-webkit-overflow-scrolling:touch}
+.tl{display:flex;gap:6px;min-width:min-content;padding:2px}
+.shot{
+  flex:0 0 auto;width:104px;border-radius:10px;overflow:hidden;cursor:pointer;
+  border:1px solid rgba(120,160,220,.2);background:rgba(16,24,42,.7);transition:.18s;
+}
+.shot:hover{border-color:#22d3ee;transform:translateY(-2px)}
+.shot.on{border-color:#22d3ee;box-shadow:0 0 0 2px rgba(34,211,238,.24)}
+.shot-th{height:58px;position:relative;display:flex;align-items:center;justify-content:center;font-size:10.5px;color:#93a8ca;font-weight:650;letter-spacing:.4px}
+.shot-th .badge{position:absolute;left:5px;top:5px;background:rgba(4,10,20,.82);padding:1px 5px;border-radius:4px;font-size:9.5px;color:#67e8f9}
+.shot-th .flag{position:absolute;right:5px;top:5px;width:7px;height:7px;border-radius:50%}
+.shot-bd{padding:6px 7px;font-size:10.5px;color:#7e93b5;border-top:1px solid rgba(120,160,220,.12)}
+.shot-bd b{color:#c3d3ec;font-weight:600;display:block;font-size:11px}
+.shot-dt{margin-top:11px;padding:13px;background:rgba(10,16,30,.6);border-radius:11px;border:1px solid rgba(120,160,220,.14);min-height:70px}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(126px,1fr));gap:9px 14px;margin-top:9px}
+.kv div{font-size:12px}
+.kv dt{color:#7e93b5;font-size:11px;margin-bottom:1px}
+.kv dd{margin:0;color:#dbe4f3;font-weight:600}
+
+/* SECTION: diagnosis */
+.dx{display:flex;gap:11px;padding:12px;border-radius:11px;background:rgba(10,16,30,.55);border-left:3px solid var(--ac,#22d3ee);margin-bottom:9px}
+.dx:last-child{margin-bottom:0}
+.dx-ic{flex:0 0 30px;width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:15px;background:rgba(255,255,255,.06)}
+.dx-bd{min-width:0;flex:1}
+.dx-bd h4{font-size:13.5px;color:#f2f7ff;margin-bottom:3px}
+.dx-bd p{font-size:12.5px;color:#93a8ca}
+.dx-bd .rx{margin-top:7px;font-size:12px;color:#67e8f9;background:rgba(34,211,238,.07);border:1px dashed rgba(34,211,238,.26);border-radius:7px;padding:7px 9px}
+.dx-bd .rx b{color:#a5f3fc}
+
+/* SECTION: translator */
+.tr-l{display:flex;flex-direction:column;gap:7px}
+.tr-btn{
+  text-align:left;padding:10px 12px;border-radius:10px;border:1px solid rgba(120,160,220,.18);
+  background:rgba(16,24,42,.66);color:#b9c9e2;font-size:13px;transition:.18s;min-height:44px;
+}
+.tr-btn:hover{border-color:rgba(34,211,238,.5);color:#e6f0ff}
+.tr-btn.on{background:linear-gradient(135deg,rgba(34,211,238,.18),rgba(99,102,241,.16));border-color:#22d3ee;color:#f2f7ff;font-weight:600}
+.tr-r{padding:14px;background:rgba(10,16,30,.55);border-radius:11px;border:1px solid rgba(120,160,220,.14);min-height:200px}
+.tr-r h4{font-size:14px;color:#22d3ee;margin-bottom:9px}
+.tr-map{display:flex;flex-direction:column;gap:8px}
+.tr-map div{font-size:12.5px;color:#b9c9e2;padding:8px 10px;background:rgba(255,255,255,.035);border-radius:8px;border-left:2px solid rgba(34,211,238,.5)}
+.tr-map b{color:#f2f7ff;font-weight:650}
+.tr-note{margin-top:11px;font-size:12px;color:#7e93b5;font-style:italic}
+
+/* SECTION: inquiry (思政) */
+.sit-tabs{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:13px}
+.sit-tabs button{
+  padding:8px 14px;border-radius:20px;border:1px solid rgba(251,146,60,.28);
+  background:rgba(251,146,60,.07);color:#fdba74;font-size:12.5px;font-weight:600;transition:.18s;min-height:38px;
+}
+.sit-tabs button:hover{background:rgba(251,146,60,.16)}
+.sit-tabs button.on{background:linear-gradient(135deg,#fb923c,#f97316);color:#1a0d02;border-color:transparent;box-shadow:0 3px 12px rgba(251,146,60,.3)}
+.sit-q{
+  padding:15px;border-radius:12px;margin-bottom:13px;
+  background:linear-gradient(135deg,rgba(251,146,60,.11),rgba(99,102,241,.07));
+  border:1px solid rgba(251,146,60,.24);
+}
+.sit-q .lb{font-size:11px;color:#fdba74;font-weight:700;letter-spacing:1.2px;margin-bottom:6px}
+.sit-q p{font-size:14.5px;color:#f2f7ff;line-height:1.72}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,255px),1fr));gap:9px}
+.opt{
+  text-align:left;padding:12px 13px;border-radius:11px;border:1px solid rgba(120,160,220,.2);
+  background:rgba(16,24,42,.7);transition:.18s;min-height:44px;
+}
+.opt:hover{border-color:rgba(251,146,60,.55);background:rgba(251,146,60,.07)}
+.opt.picked{border-color:#fb923c;background:rgba(251,146,60,.13);box-shadow:0 0 0 2px rgba(251,146,60,.18)}
+.opt .k{font-size:11px;color:#fdba74;font-weight:700;margin-bottom:3px}
+.opt .t{font-size:13px;color:#dbe4f3;font-weight:600}
+.opt .d{font-size:11.5px;color:#7e93b5;margin-top:3px}
+.fb{margin-top:13px;display:none}
+.fb.show{display:block;animation:fade .32s ease}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.fb-lv{padding:11px 13px;border-radius:10px;margin-bottom:8px;border-left:3px solid var(--ac)}
+.fb-lv .lb{font-size:10.5px;font-weight:700;letter-spacing:1px;color:var(--ac);margin-bottom:4px}
+.fb-lv p{font-size:12.8px;color:#b9c9e2;line-height:1.68}
+.lv1{background:rgba(34,211,238,.06);--ac:#22d3ee}
+.lv2{background:rgba(167,139,250,.06);--ac:#a78bfa}
+.lv3{background:rgba(251,146,60,.07);--ac:#fb923c}
+
+/* SECTION: workflow */
+.wf{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr));gap:11px}
+.wf-s{padding:13px;border-radius:12px;background:rgba(16,24,42,.7);border:1px solid rgba(120,160,220,.16);position:relative}
+.wf-s .st{font-size:10.5px;font-weight:700;letter-spacing:1.1px;color:#22d3ee;margin-bottom:5px}
+.wf-s h4{font-size:13.5px;color:#f2f7ff;margin-bottom:6px}
+.wf-s ul{margin:0;padding-left:16px}
+.wf-s li{font-size:12px;color:#93a8ca;margin-bottom:3px}
+.wf-s .ai{margin-top:8px;font-size:11px;color:#fdba74;background:rgba(251,146,60,.08);border-radius:6px;padding:5px 8px;border:1px dashed rgba(251,146,60,.28)}
+
+/* SECTION: live */
+.live-hd{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:13px}
+.btn{
+  padding:9px 17px;border-radius:9px;border:1px solid transparent;font-size:13px;font-weight:650;
+  background:linear-gradient(135deg,#22d3ee,#3b82f6);color:#04121a;min-height:42px;transition:.18s;
+}
+.btn:hover{filter:brightness(1.1)}
+.btn:disabled{opacity:.42;cursor:not-allowed}
+.btn.gh{background:rgba(255,255,255,.06);border-color:rgba(120,160,220,.26);color:#c3d3ec}
+.btn.gh:hover{background:rgba(255,255,255,.11);border-color:#22d3ee}
+.btn.dg{background:rgba(239,68,68,.14);border-color:rgba(239,68,68,.4);color:#fca5a5}
+.stat{font-size:12px;color:#7e93b5;padding:5px 11px;border-radius:7px;background:rgba(255,255,255,.045);border:1px solid rgba(120,160,220,.14)}
+.stat b{color:#5ee8b0}
+.stat b.bad{color:#fca5a5}
+.upload-chip{font-size:11.5px;color:#93a8ca;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vbox video{background:#05080f}
+.vbox video.controls-on{object-fit:contain}
+.meter{height:26px;border-radius:7px;background:rgba(8,13,26,.9);border:1px solid rgba(120,160,220,.2);position:relative;overflow:hidden}
+.meter-fill{position:absolute;left:0;top:0;bottom:0;width:0%;transition:width .07s linear;
+  background:linear-gradient(90deg,#22d3ee 0%,#5ee8b0 52%,#fcd34d 78%,#ef4444 94%)}
+.meter-mk{position:absolute;top:0;bottom:0;width:2px;background:rgba(255,255,255,.55)}
+.meter-mk span{position:absolute;top:-16px;left:50%;transform:translateX(-50%);font-size:9.5px;color:#93a8ca;white-space:nowrap}
+.meter-sc{display:flex;justify-content:space-between;font-size:10px;color:#6f83a6;margin-top:4px}
+.vbox{position:relative;border-radius:11px;overflow:hidden;background:#05080f;border:1px solid rgba(120,160,220,.2);aspect-ratio:16/9}
+.vbox video,.vbox canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.vbox .empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;color:#5c6f8f;font-size:12.5px}
+.grid3{position:absolute;inset:0;pointer-events:none;
+  background-image:linear-gradient(rgba(34,211,238,.42) 1px,transparent 1px),linear-gradient(90deg,rgba(34,211,238,.42) 1px,transparent 1px);
+  background-size:33.333% 33.333%;opacity:0}
+.grid3.on{opacity:1}
+.hud{position:absolute;left:9px;top:9px;display:flex;flex-direction:column;gap:4px;pointer-events:none}
+.hud span{font-size:10.5px;font-weight:650;padding:2.5px 7px;border-radius:5px;background:rgba(4,10,20,.78);color:#67e8f9;backdrop-filter:blur(3px)}
+.alarm{
+  margin-top:9px;padding:9px 12px;border-radius:9px;font-size:12.5px;font-weight:600;
+  background:rgba(239,68,68,.13);border:1px solid rgba(239,68,68,.4);color:#fca5a5;display:none;
+}
+.alarm.show{display:block;animation:pulse 1s ease infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.55}}
+.note{
+  margin-top:11px;padding:10px 12px;border-radius:9px;font-size:11.8px;color:#7e93b5;line-height:1.66;
+  background:rgba(251,191,36,.06);border:1px solid rgba(251,191,36,.2);
+}
+.note b{color:#fcd34d}
+.hidden{display:none!important}
+
+/* SECTION: footer */
+.ft{margin-top:34px;padding-top:18px;border-top:1px solid rgba(120,160,220,.14);font-size:11.5px;color:#5f7396;line-height:1.85}
+.ft b{color:#8ba0c4}
+
+/* SECTION: responsive */
+@media(max-width:760px){
+  .hd-in{padding:10px 14px}
+  .brand-txt h1{font-size:14.5px;white-space:normal}
+  .hd-right{width:100%;margin-left:0}
+  .wrap{padding:0 13px 54px}
+  .nav{padding:8px 14px 10px}
+  .mt-vl{font-size:22px}
+  .ring{width:96px;height:96px;flex:0 0 96px}
+  .ring canvas{width:96px;height:96px}
+  .ring-c b{font-size:22px}
+  .sec-hd h2{font-size:17px}
+  .sec{scroll-margin-top:172px}
+}
+@media(max-width:420px){
+  .g-metric{grid-template-columns:repeat(auto-fit,minmax(132px,1fr))}
+  .select,.sel{max-width:100%}
+}
+</style>
+</head>
+<body>
+
+<!-- SECTION: header -->
+<header class="hd">
+  <div class="hd-in">
+    <div class="brand">
+      <div class="logo">
+        <svg viewBox="0 0 24 24"><path d="M4 5h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-6l1.4 2.1a.6.6 0 0 1-.5.9H7.1a.6.6 0 0 1-.5-.9L8 18H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Zm5.2 3.1a.6.6 0 0 0-.9.8l2.3 2.6-2.3 2.6a.6.6 0 1 0 .9.8l2.6-3a.6.6 0 0 0 0-.8l-2.6-3ZM14 13.4a.6.6 0 0 0 0 1.2h2.6a.6.6 0 0 0 0-1.2H14Z"/></svg>
+      </div>
+      <div class="brand-txt">
+        <h1>AI辅助电视制作课堂教学诊断台</h1>
+        <p>技术指标可视化 · 智能短板诊断 · 艺术表达转化 · 课程思政融合</p>
+      </div>
+    </div>
+    <div class="hd-right">
+      <div class="sw" id="srcSw">
+        <button data-src="mock" class="on">模拟数据</button>
+        <button data-src="video">上传视频</button>
+      </div>
+      <select id="workSel" class="sel" aria-label="选择学生作品"></select>
+    </div>
+  </div>
+  <nav class="nav" id="nav">
+    <a href="#s-overview" class="on">① 采集总览</a>
+    <a href="#s-curve">② 声画曲线</a>
+    <a href="#s-timeline">③ 镜头时间轴</a>
+    <a href="#s-diag">④ 智能诊断</a>
+    <a href="#s-trans">⑤ 表达翻译器</a>
+    <a href="#s-sz">⑥ 情境思政追问</a>
+    <a href="#s-flow">⑦ 教学环节</a>
+  </nav>
+</header>
+
+<div class="wrap">
+
+<!-- SECTION: video upload -->
+<section class="sec hidden" id="s-live">
+  <div class="sec-hd">
+    <span class="no">FILE</span>
+    <h2>上传视频诊断台</h2>
+    <span class="sub">选择本地视频文件，浏览器内完成音画分析，视频不上传、不录制、不离开本机</span>
+  </div>
+
+  <div class="grid g-2">
+    <div class="card">
+      <div class="card-t"><span class="dot"></span>视频音频电平实时监测（对标 GY/T 364-2023）</div>
+      <div class="live-hd">
+        <button class="btn hidden" id="micBtn">开启麦克风</button>
+        <span class="stat" id="micStat">未上传视频</span>
+      </div>
+      <div class="meter"><div class="meter-fill" id="micFill"></div>
+        <div class="meter-mk" style="left:88.9%"><span>-2dBTP 上限</span></div>
+        <div class="meter-mk" style="left:52.8%"><span>-18dBFS 基准</span></div>
+      </div>
+      <div class="meter-sc"><span>-60</span><span>-48</span><span>-36</span><span>-24</span><span>-12</span><span>-2</span><span>0</span></div>
+      <div class="alarm" id="micAlarm">⚠ 峰值超限：已突破 -2dBTP，成片将出现削波失真</div>
+      <div class="kv" style="margin-top:13px">
+        <div><dt>实时峰值</dt><dd class="mono" id="lvPeak">-- dBTP</dd></div>
+        <div><dt>会话最高峰值</dt><dd class="mono" id="lvMax">-- dBTP</dd></div>
+        <div><dt>估算平均响度</dt><dd class="mono" id="lvLoud">-- LKFS</dd></div>
+        <div><dt>超限次数</dt><dd class="mono" id="lvOver">0 次</dd></div>
+      </div>
+      <div class="ch" style="margin-top:13px"><canvas id="cvLive" style="--h:130px"></canvas></div>
+      <div class="note">教学建议：播放学生上传的成片或实拍素材，观察音频电平是否稳定落在 <b>-18dBFS 基准线</b>附近、峰值是否始终不越 <b>-2dBTP</b>。超限瞬间的报警声光，比任何口头强调都更能让学生记住「声音是有红线的」。</div>
+    </div>
+
+    <div class="card">
+      <div class="card-t"><span class="dot" style="background:#fb923c;box-shadow:0 0 8px #fb923c"></span>画面曝光·白平衡·构图逐帧分析</div>
+      <div class="live-hd">
+        <button class="btn hidden" id="camBtn" style="background:linear-gradient(135deg,#fb923c,#f97316)">开启摄像头</button>
+        <button class="btn" id="uploadBtn">上传视频</button>
+        <button class="btn gh" id="gridBtn">三分线：关</button>
+        <span class="stat" id="camStat">未上传视频</span>
+        <span class="upload-chip hidden" id="videoName"></span>
+      </div>
+      <input type="file" id="videoFile" accept="video/*" class="hidden" aria-label="上传本地视频文件">
+      <div class="vbox">
+        <video id="vid" playsinline muted loop></video>
+        <canvas id="cvProc" class="hidden"></canvas>
+        <div class="grid3" id="grid3"></div>
+        <div class="hud" id="hud"></div>
+        <div class="empty" id="camEmpty">
+          <svg width="34" height="34" viewBox="0 0 24 24" fill="currentColor"><path d="M4 5h11a2 2 0 0 1 2 2v1.2l3.2-2.1A.6.6 0 0 1 21 6.6v10.8a.6.6 0 0 1-.8.5L17 15.8V17a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z"/></svg>
+          <span>点击「上传视频」选择本地视频文件</span>
+        </div>
+      </div>
+      <div class="kv" style="margin-top:13px">
+        <div><dt>平均曝光（估算）</dt><dd class="mono" id="lvExp">-- IRE</dd></div>
+        <div><dt>高光溢出率</dt><dd class="mono" id="lvClip">-- %</dd></div>
+        <div><dt>暗部死黑率</dt><dd class="mono" id="lvCrush">-- %</dd></div>
+        <div><dt>白平衡倾向</dt><dd id="lvWb">--</dd></div>
+        <div><dt>色温估算</dt><dd class="mono" id="lvCct">-- K</dd></div>
+        <div><dt>视觉重心</dt><dd id="lvComp">--</dd></div>
+      </div>
+      <div class="note">本模块由浏览器逐帧读取像素做<b>本地估算</b>：曝光取亮度均值映射至 IRE 区间，白平衡取 R/B 通道均值比推算倾向，构图取区块边缘密度加权重心。结果为教学参考量级，<b>不能替代专业示波器与色度计</b>。</div>
+    </div>
+  </div>
+</section>
+
+<!-- SECTION: overview -->
+<section class="sec" id="s-overview">
+  <div class="sec-hd">
+    <span class="no">01</span>
+    <h2>作品采集总览</h2>
+    <span class="sub">系统自动采集学生成片的技术参数，替代主观印象式点评</span>
+  </div>
+
+  <div class="grid g-2" style="grid-template-columns:minmax(0,1fr) minmax(0,1.9fr)">
+    <div class="card">
+      <div class="card-t"><span class="dot"></span>综合质量评分</div>
+      <div class="ring-row">
+        <div class="ring"><canvas id="cvRing" width="236" height="236"></canvas>
+          <div class="ring-c"><b id="scVal">--</b><span id="scLb">综合分</span></div>
+        </div>
+        <div style="min-width:0;flex:1">
+          <div style="font-size:14px;color:#f2f7ff;font-weight:650" id="wkName">--</div>
+          <div style="font-size:12px;color:#7e93b5;margin-top:3px" id="wkMeta">--</div>
+          <div style="margin-top:10px;display:flex;gap:6px;flex-wrap:wrap" id="wkTags"></div>
+        </div>
+      </div>
+      <div class="note" style="margin-top:13px">评分权重参照行业技术质量评定思路：<b>画面 40% · 声音 25% · 剪辑节奏 20% · 字幕规范 15%</b>，各维度可下钻至单项指标。</div>
+    </div>
+
+    <div class="card">
+      <div class="card-t"><span class="dot"></span>核心技术指标</div>
+      <div class="grid g-metric" id="mtGrid"></div>
+    </div>
+  </div>
+</section>
+
+<!-- SECTION: curves -->
+<section class="sec" id="s-curve">
+  <div class="sec-hd">
+    <span class="no">02</span>
+    <h2>声画曲线可视化</h2>
+    <span class="sub">把抽象的「专业感」「感染力」转化为具象的电平曲线、曝光分布与情绪—节奏双轨对照</span>
+  </div>
+
+  <div class="grid g-2">
+    <div class="card">
+      <div class="card-t"><span class="dot"></span>声音电平曲线（dBTP）</div>
+      <div class="ch"><canvas id="cvAudio" style="--h:200px"></canvas></div>
+      <div class="legend">
+        <span><i style="background:#22d3ee"></i>实测电平包络</span>
+        <span><i style="background:#ef4444"></i>-2dBTP 上限红线</span>
+        <span><i style="background:#5ee8b0"></i>-24LKFS 目标带</span>
+        <span><i style="background:#fb923c"></i>过载/欠电平标注点</span>
+      </div>
+      <div class="note" id="audioNote"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-t"><span class="dot" style="background:#a78bfa;box-shadow:0 0 8px #a78bfa"></span>曝光与白平衡漂移</div>
+      <div class="ch"><canvas id="cvExpo" style="--h:200px"></canvas></div>
+      <div class="legend">
+        <span><i style="background:#a78bfa"></i>逐镜头平均曝光（IRE）</span>
+        <span><i style="background:#fb923c"></i>色温漂移（相对 D65）</span>
+        <span><i style="background:rgba(255,255,255,.25)"></i>安全曝光区间 45–75 IRE</span>
+      </div>
+      <div class="note" id="expoNote"></div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:13px">
+    <div class="card-t"><span class="dot" style="background:#fb923c;box-shadow:0 0 8px #fb923c"></span>情绪曲线 vs 剪辑节奏曲线（技术—艺术对照）</div>
+    <div class="ch"><canvas id="cvRhythm" style="--h:215px"></canvas></div>
+    <div class="legend">
+      <span><i style="background:#fb923c"></i>内容情绪强度（AI语义分析估算）</span>
+      <span><i style="background:#22d3ee"></i>剪辑节奏（单位时长镜头切换密度）</span>
+      <span><i style="background:#ef4444"></i>错位区段：情绪上扬但节奏未跟进</span>
+    </div>
+    <div class="note" id="rhythmNote"></div>
+  </div>
+</section>
+
+<!-- SECTION: timeline -->
+<section class="sec" id="s-timeline">
+  <div class="sec-hd">
+    <span class="no">03</span>
+    <h2>镜头时间轴与逐镜诊断</h2>
+    <span class="sub">点击任意镜头查看 AI 标注的技术问题与修改建议</span>
+  </div>
+  <div class="card">
+    <div class="tl-wrap"><div class="tl" id="tl"></div></div>
+    <div class="shot-dt" id="shotDt"></div>
+  </div>
+</section>
+
+<!-- SECTION: diagnosis -->
+<section class="sec" id="s-diag">
+  <div class="sec-hd">
+    <span class="no">04</span>
+    <h2>智能短板诊断</h2>
+    <span class="sub">从「重画面轻声音」「重构图轻曝光」等结构性偏差切入，生成可执行训练处方</span>
+  </div>
+  <div class="grid g-2" style="grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr)">
+    <div class="card">
+      <div class="card-t"><span class="dot"></span>能力维度雷达</div>
+      <div class="ch"><canvas id="cvRadar" style="--h:288px"></canvas></div>
+      <div class="legend">
+        <span><i style="background:#22d3ee"></i>本作品</span>
+        <span><i style="background:rgba(251,146,60,.75)"></i>班级平均</span>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-t"><span class="dot" style="background:#ef4444;box-shadow:0 0 8px #ef4444"></span>诊断结论与训练处方</div>
+      <div id="dxList"></div>
+    </div>
+  </div>
+</section>
+
+<!-- SECTION: translator -->
+<section class="sec" id="s-trans">
+  <div class="sec-hd">
+    <span class="no">05</span>
+    <h2>艺术表达 → 技术指标 翻译器</h2>
+    <span class="sub">学生说「想拍出感动」「要大气」时，教师用可测量的技术映射把感受落到操作层</span>
+  </div>
+  <div class="grid g-2" style="grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr)">
+    <div class="card">
+      <div class="card-t"><span class="dot"></span>选择学生的抽象表达</div>
+      <div class="tr-l" id="trList"></div>
+    </div>
+    <div class="card">
+      <div class="card-t"><span class="dot" style="background:#a78bfa;box-shadow:0 0 8px #a78bfa"></span>翻译结果</div>
+      <div class="tr-r" id="trOut"></div>
+    </div>
+  </div>
+</section>
+
+<!-- SECTION: sizheng -->
+<section class="sec" id="s-sz">
+  <div class="sec-hd">
+    <span class="no">06</span>
+    <h2>情境化思政追问</h2>
+    <span class="sub">在精准纠错的同时，引导学生思考拍摄对象、机位选择与价值立场的关系</span>
+  </div>
+  <div class="card">
+    <div class="sit-tabs" id="sitTabs"></div>
+    <div class="sit-q" id="sitQ"></div>
+    <div class="opts" id="sitOpts"></div>
+    <div class="fb" id="sitFb"></div>
+  </div>
+</section>
+
+<!-- SECTION: workflow -->
+<section class="sec" id="s-flow">
+  <div class="sec-hd">
+    <span class="no">07</span>
+    <h2>课堂教学环节设计</h2>
+    <span class="sub">AI 采集贯穿课前—课中—课后，形成「数据诊断 → 技术纠错 → 价值升华」闭环</span>
+  </div>
+  <div class="wf" id="wf"></div>
+</section>
+
+<!-- SECTION: footer -->
+<div class="ft">
+  <b>指标依据：</b>GY/T 364-2023《4K超高清晰度电视节目录制规范》规定最大真峰值电平不超过 -2dBTP、平均响度目标值 -24LKFS；GY/T 262-2012《节目响度和真峰值音频电平测量算法》等同采用 ITU-R BS.1770；画面质量评分维度参照广播电视行业节目技术质量评定中「清晰度、色彩、亮部细节」等分项思路；色温基准 D65、色域 BT.709。<br>
+  <b>数据说明：</b>「模拟数据」模式下的作品参数、镜头明细、班级均值均为教学演示用示例数据，非真实学生记录；「上传视频」模式下的音频与画面分析由浏览器在本机逐帧计算，视频文件不上传、不存储、不离开本机。白平衡色温与构图重心为像素级估算，仅用于课堂直观教学，不替代专业测量设备。<br>
+  <b>适用场景：</b>教学能力比赛演示、公开课投屏、《电视节目制作》《影视后期制作》《视听语言》等课程的过程性评价环节。
+</div>
+
+</div>
+
+<script>
+/* ============================================================
+   SECTION: data
+   ============================================================ */
+"use strict";
+
+// 确定性伪随机，保证每次打开数据一致
+function seedRand(seed){
+  let s = seed;
+  return function(){
+    s = (s * 1664525 + 1013904223) % 4294967296;
+    return s / 4294967296;
+  };
+}
+
+function genCurve(n, seed, base, amp, jag){
+  const r = seedRand(seed);
+  const out = [];
+  let v = base;
+  for(let i=0;i<n;i++){
+    v += (r()-0.5)*jag;
+    v = v*0.86 + (base + Math.sin(i/n*Math.PI*2.4)*amp*0.6)*0.14;
+    out.push(Math.max(0, Math.min(1, v)));
+  }
+  return out;
+}
+
+const SHOT_TYPES = ["大全景","全景","中景","中近景","近景","特写","大特写"];
+const SHOT_MOVES = ["固定","推","拉","摇","移","跟","升","手持"];
+
+function buildShots(count, seed, quality){
+  const r = seedRand(seed);
+  const arr = [];
+  for(let i=0;i<count;i++){
+    const st = SHOT_TYPES[Math.floor(r()*SHOT_TYPES.length)];
+    const mv = SHOT_MOVES[Math.floor(r()*SHOT_MOVES.length)];
+    const dur = +(1.2 + r()*7.4).toFixed(1);
+    const stab = Math.round(Math.min(100, quality.stab + (r()-0.5)*13));
+    const expo = Math.round(Math.min(100, quality.expo + (r()-0.5)*22));
+    const foc  = Math.round(Math.min(100, quality.foc  + (r()-0.5)*20));
+    const wb   = Math.round(6500 + (r()-0.5)*quality.wbDrift*2);
+    const audio= +(quality.audio + (r()-0.5)*7).toFixed(1);
+    const issues = [];
+    if(stab < 82) issues.push({lv:"bad", t:"画面抖动超阈值", d:"稳定度 "+stab+"%，手持段落未使用支撑设备，观众易产生视觉疲劳。建议改用三脚架或稳定器，或后期做增稳处理。"});
+    if(expo < 78) issues.push({lv:"warn", t:"曝光偏离安全区", d:"该镜头平均曝光 "+expo+"%，"+(expo<50?"暗部细节丢失、肤色发闷":"高光溢出、白色衣物细节糊死")+"。拍摄时开启斑马纹或示波器监看。"});
+    if(foc < 80) issues.push({lv:"bad", t:"焦点不实", d:"主体焦点准确率 "+foc+"%，存在跑焦或呼吸效应。建议改用手动跟焦，或缩小光圈提高景深容差。"});
+    if(Math.abs(wb-6500) > 520) issues.push({lv:"warn", t:"白平衡漂移", d:"实测色温约 "+wb+"K，与相邻镜头差值超过可接受范围，成片出现" + (wb>6500?"偏冷发青":"偏暖发黄") + "的色调跳跃。统一在开机前手动白平衡校准。"});
+    if(audio > -2) issues.push({lv:"bad", t:"音频真峰值超限", d:"该镜头峰值 "+audio+"dBTP，已突破 GY/T 364-2023 规定的 -2dBTP 上限，出现削波失真。降低输入增益，预留 3dB 余量。"});
+    if(dur > 7.5) issues.push({lv:"info", t:"镜头时长偏长", d:"单镜头 "+dur+"s 未切分，若无内容支撑易造成节奏拖沓。检查是否可用插入镜头或反应镜头分解。"});
+    if(dur < 1.5) issues.push({lv:"info", t:"镜头时长偏短", d:"单镜头仅 "+dur+"s，观众视觉信息来不及读取，可能造成节奏碎切。"});
+    arr.push({no:i+1, type:st, move:mv, dur:dur, stab:stab, expo:expo, foc:foc, wb:wb, audio:audio, issues:issues});
+  }
+  return arr;
+}
+
+function avgSample(arr, key){
+  if(!arr.length) return 0;
+  return arr.reduce(function(s, x){ return s + x[key]; }, 0) / arr.length;
+}
+
+function formatVideoDuration(sec){
+  if(!sec || !isFinite(sec)) return "--:--";
+  const m = Math.floor(sec / 60), s = Math.round(sec % 60);
+  return m + ":" + String(s).padStart(2, "0");
+}
+
+function makeUploadIssue(level, title, desc){
+  return {lv:level, t:title, d:desc};
+}
+
+function buildVideoWork(){
+  const v = $("vid");
+  const samples = CAM.samples;
+  const last = CAM.lastSample || {ire:55, clipP:1, crushP:2, cct:6500, comp:true, edge:30, motion:0, expoOk:true};
+  const dur = isFinite(v.duration) ? v.duration : 0;
+
+  const safePct = samples.length ? samples.filter(function(s){ return s.expoOk; }).length / samples.length * 100 : 75;
+  const clipAvg = avgSample(samples, "clipP") || last.clipP;
+  const wbAvg = Math.round(avgSample(samples, "cct") || last.cct);
+  const compAvg = samples.length ? samples.filter(function(s){ return s.comp; }).length / samples.length * 100 : 80;
+  const motionAvg = avgSample(samples, "motion");
+  const stab = clamp(Math.round(96 - motionAvg * 3.2), 62, 99);
+  const edgeAvg = avgSample(samples, "edge");
+  const foc = clamp(Math.round(72 + edgeAvg * 0.9), 60, 98);
+
+  const tp = LIVE.max > -60 ? LIVE.max : -24;
+  const loud = LIVE.loudN ? LIVE.loudSum / LIVE.loudN : -24;
+  const hist = LIVE.hist.filter(function(x){ return x > -59.5; });
+  const lr = hist.length ? clamp(Math.max.apply(null, hist) - Math.min.apply(null, hist), 1, 18) : 6;
+  const expo = clamp(Math.round(safePct), 0, 100);
+  const rhythm = clamp(Math.round(72 + compAvg * 0.18 + safePct * 0.12), 55, 98);
+  const sub = 90;
+
+  const m = {
+    tp: tp, loud: loud, lr: lr, expo: expo, clip: clipAvg, wb: wbAvg,
+    comp: compAvg, stab: stab, foc: foc, rhythm: rhythm, sub: sub, full: 100
+  };
+
+  const shotCount = clamp(Math.max(4, Math.round(dur / 3)), 4, 16);
+  const shots = [];
+  for(let i = 0; i < shotCount; i++){
+    const seg = samples.filter(function(s){ return s.t >= dur * i / shotCount && s.t < dur * (i + 1) / shotCount; });
+    const base = seg.length ? seg[Math.floor(seg.length / 2)] : last;
+    const sd = dur > 0 ? dur / shotCount : 3;
+    const sExpo = clamp(Math.round(base.ire), 20, 95);
+    const sWb = Math.round(base.cct);
+    const sStab = clamp(Math.round(stab - base.motion * 2), 60, 99);
+    const sFoc = clamp(Math.round(foc - base.edge * 0.2), 58, 98);
+    const sAudio = +(tp + (base.ire - 55) * 0.05).toFixed(1);
+    const issues = [];
+
+    if(sStab < 82) issues.push(makeUploadIssue("bad", "画面抖动超阈值", "稳定度 " + sStab + "%，段落运动幅度偏大，建议使用三脚架或稳定器，必要时后期增稳。"));
+    if(sExpo < 45 || sExpo > 75) issues.push(makeUploadIssue("warn", "曝光偏离安全区", "该镜头平均曝光 " + sExpo + "%，" + (sExpo < 45 ? "暗部细节丢失、肤色发闷" : "高光溢出、白色细节糊死") + "。拍摄时应开启斑马纹或示波器监看。"));
+    if(sFoc < 80) issues.push(makeUploadIssue("bad", "焦点不实", "主体焦点准确率约 " + sFoc + "%，存在跑焦或景深不足，建议手动跟焦或缩小光圈。"));
+    if(Math.abs(sWb - 6500) > 520) issues.push(makeUploadIssue("warn", "白平衡漂移", "实测色温约 " + sWb + "K，与相邻镜头差值偏大，成片可能出现" + (sWb > 6500 ? "偏冷发青" : "偏暖发黄") + "的色调跳跃。"));
+    if(sAudio > -2) issues.push(makeUploadIssue("bad", "音频真峰值超限", "该镜头峰值 " + sAudio + "dBTP，已突破 -2dBTP 上限，可能出现削波失真，应降低输入增益并预留余量。"));
+
+    shots.push({
+      no: i + 1, type: SHOT_TYPES[i % SHOT_TYPES.length], move: SHOT_MOVES[i % SHOT_MOVES.length],
+      dur: +sd.toFixed(1), stab: sStab, expo: sExpo, foc: sFoc, wb: sWb, audio: sAudio, issues: issues
+    });
+  }
+
+  const radar = [expo, clamp(Math.round(100 - Math.abs(loud + 24) * 4), 50, 98), compAvg, stab, rhythm, sub];
+  const score = +(radar.reduce(function(a, b){ return a + b; }, 0) / 6).toFixed(1);
+  const tags = [];
+  if(tp > -2) tags.push(["bad", "音频峰值超限"]); else tags.push(["ok", "音频峰值达标"]);
+  if(clipAvg > 3) tags.push(["bad", "高光溢出偏高"]); else tags.push(["ok", "高光控制良好"]);
+  if(Math.abs(wbAvg - 6500) > 480) tags.push(["warn", "白平衡漂移"]); else tags.push(["ok", "色调接近标准"]);
+
+  return {
+    id: "upload", name: CAM.fileName || "本地上传视频", group: "本地上传视频",
+    dur: formatVideoDuration(dur), type: "上传素材", score: score, tags: tags,
+    m: m, radar: radar, shots: shots
+  };
+}
+
+function refreshVideoAnalysis(){
+  const oldShot = STATE.shot || 0;
+  STATE.work = buildVideoWork();
+  STATE.shot = Math.min(oldShot, STATE.work.shots.length - 1);
+  renderAll();
+}
+
+const WORKS = [
+  {
+    id:"w1", name:"《稻田里的守艺人》纪录片片段", group:"第 3 组 · 5 人",
+    dur:"3分42秒", type:"纪录片", score:87.6,
+    tags:[["info","乡村振兴主题"],["ok","画面达标"],["bad","声音超限"]],
+    m:{tp:-1.4, loud:-22.6, lr:9.4, expo:88.2, clip:5.1, wb:6980, comp:90.4, stab:86.3, foc:82.7, rhythm:79.3, sub:96.8, full:100},
+    radar:[88,62,90,86,79,84],
+    shots: buildShots(24, 101, {stab:88, expo:88, foc:84, wbDrift:620, audio:-6.2})
+  },
+  {
+    id:"w2", name:"《车间里的光》人物专题片", group:"第 7 组 · 4 人",
+    dur:"4分18秒", type:"专题片", score:92.4,
+    tags:[["ok","节奏吻合度 98.5%"],["ok","完整度 100%"],["ok","大国工匠主题"]],
+    m:{tp:-3.1, loud:-24.2, lr:6.1, expo:94.6, clip:1.2, wb:6540, comp:95.1, stab:96.4, foc:93.8, rhythm:98.5, sub:100, full:100},
+    radar:[95,91,96,94,98,100],
+    shots: buildShots(31, 202, {stab:96, expo:94, foc:93, wbDrift:210, audio:-8.4})
+  },
+  {
+    id:"w3", name:"《校园新闻联播》演播室节目", group:"第 1 组 · 6 人",
+    dur:"6分05秒", type:"演播室新闻", score:74.8,
+    tags:[["bad","多处跑焦"],["warn","色调不统一"],["info","时政播报训练"]],
+    m:{tp:-5.8, loud:-27.4, lr:4.2, expo:71.3, clip:0.4, wb:5210, comp:78.6, stab:97.2, foc:68.4, rhythm:71.2, sub:88.4, full:100},
+    radar:[72,58,79,97,71,88],
+    shots: buildShots(18, 303, {stab:97, expo:72, foc:69, wbDrift:980, audio:-11.5})
+  },
+  {
+    id:"w4", name:"《老街的新生》城市微纪录", group:"第 5 组 · 4 人",
+    dur:"2分56秒", type:"微纪录", score:81.2,
+    tags:[["warn","重画面轻声音"],["ok","构图优秀"],["info","城市更新主题"]],
+    m:{tp:-2.4, loud:-21.8, lr:11.6, expo:92.7, clip:2.8, wb:6720, comp:96.3, stab:89.1, foc:90.2, rhythm:83.6, sub:94.2, full:100},
+    radar:[93,68,96,89,84,94],
+    shots: buildShots(22, 404, {stab:90, expo:93, foc:90, wbDrift:430, audio:-5.1})
+  }
+];
+
+// 班级平均雷达：画面 / 声音 / 构图 / 稳定 / 节奏 / 规范
+const CLASS_AVG = [84,76,85,90,80,91];
+const RADAR_AX = ["画面质量","声音质量","构图","稳定度","剪辑节奏","字幕规范"];
+
+/* SECTION: data-diagnosis */
+function diagnose(w){
+  const m = w.m, out = [];
+  // 重画面轻声音
+  if(m.tp > -2 || m.loud > -20.5 || m.lr > 9){
+    out.push({
+      ic:"🔊", ac:"#ef4444", lv:"bad",
+      t:"结构性短板：重画面轻声音",
+      d:"画面各项指标处于优良区间（曝光 "+m.expo+"%、构图 "+m.comp+"%），但声音端真峰值 "+m.tp+"dBTP"+(m.tp>-2?" 已突破 -2dBTP 上限":"")+"、平均响度 "+m.loud+"LKFS"+(Math.abs(m.loud+24)>2.5?" 偏离 -24LKFS 目标值":"")+"、响度范围 "+m.lr+"LU 偏大。这是学生作品最典型的失衡：把精力全放在调色和构图上，声音却处于「能听」而非「达标」的状态。",
+      rx:"处方：① 重做声音流程——先统一响度至 -24LKFS，再逐段做限幅，峰值预留 3dB 余量；② 补一次纯闭眼听音练习，只听声音判断段落情绪是否成立；③ 提交前用响度表做一次全片通过性检查。"
+    });
+  }
+  // 重构图轻曝光
+  if(m.comp > 90 && (m.expo < 88 || m.clip > 3)){
+    out.push({
+      ic:"☀️", ac:"#fcd34d", lv:"warn",
+      t:"结构性短板：重构图轻曝光",
+      d:"构图合规率高达 "+m.comp+"%，说明学生有明确的画面设计意识；但曝光准确率仅 "+m.expo+"%、高光溢出率 "+m.clip+"%。画面「摆得好看」却「曝得不准」，成片在白色衣物、天空、逆光人脸处丢细节。",
+      rx:"处方：① 拍摄全程开启斑马纹或波形示波器监看，把高光控制在 90IRE 以内；② 建立「先看曝光再谈构图」的开机检查顺序；③ 逆光场景补反光板或调整机位，不依赖后期拉回。"
+    });
+  }
+  // 焦点问题
+  if(m.foc < 82){
+    out.push({
+      ic:"🎯", ac:"#ef4444", lv:"bad",
+      t:"技术短板：焦点不实",
+      d:"焦点准确率 "+m.foc+"%，多个镜头主体存在跑焦或焦点漂移。焦点是观众视线的落点，失焦会直接摧毁画面可信度，后期无法修复。",
+      rx:"处方：① 大光圈镜头改用手动跟焦，拍摄前做焦点标记；② 运动镜头由专人跟焦，不依赖自动对焦；③ 每条素材拍完立即回放放大检查焦点，不合格当场重拍。"
+    });
+  }
+  // 白平衡
+  if(Math.abs(m.wb-6500) > 480){
+    out.push({
+      ic:"🌡️", ac:"#fcd34d", lv:"warn",
+      t:"技术短板：白平衡不统一",
+      d:"实测色温约 "+m.wb+"K，"+(m.wb>6500?"整体偏冷发青":"整体偏暖发黄")+"，且镜头间色温跳变明显。同一场景内色调不连续，会让观众产生「换了地方」的错觉，破坏叙事连贯性。",
+      rx:"处方：① 每换场地先做一次手动白平衡校准（灰卡或白卡）；② 多机位拍摄前统一设置色温值，不用自动白平衡；③ 后期建立统一 LUT，逐镜校色后再套风格。"
+    });
+  }
+  // 剪辑节奏
+  if(m.rhythm < 85){
+    out.push({
+      ic:"✂️", ac:"#a78bfa", lv:"warn",
+      t:"表达短板：剪辑节奏与情绪曲线错位",
+      d:"剪辑节奏吻合度 "+m.rhythm+"%。对照情绪—节奏双轨图可见，内容情绪上扬的区段，镜头切换密度并未同步提升，导致「该燃的地方没燃起来」。技术指标全部合格，但艺术感染力打了折扣——这正是需要从「技术执行」走向「美学判断」的关键一步。",
+      rx:"处方：① 先画情绪曲线再动手剪辑，标出情绪峰值点；② 峰值前 3–5 秒开始加密镜头、缩短单镜时长；③ 用音乐重音对齐切换点，做一次纯节奏过片练习。"
+    });
+  }
+  // 稳定度
+  if(m.stab < 88){
+    out.push({
+      ic:"📹", ac:"#fcd34d", lv:"warn",
+      t:"技术短板：画面稳定度不足",
+      d:"画面稳定度 "+m.stab+"%，手持段落抖动明显。适度手持可增强临场感，但无控制的抖动会让观众注意力从内容转移到画面本身。",
+      rx:"处方：① 明确区分「有意的晃」和「无意的抖」，前者服务情绪、后者必须消除；② 手持时双臂夹紧、膝微屈、走猫步；③ 长焦手持一律上支撑设备。"
+    });
+  }
+  // 字幕
+  if(m.sub < 95){
+    out.push({
+      ic:"📝", ac:"#67e8f9", lv:"info",
+      t:"规范短板：字幕未达播出标准",
+      d:"字幕规范率 "+m.sub+"%。存在错别字、标点混用、字幕停留时间不足或超出安全框等问题。字幕是播出的硬门槛，也是职业习惯的体现。",
+      rx:"处方：① 逐句朗读校对，不只看不断句；② 单条字幕停留不少于 1 秒、不超过 7 秒；③ 检查是否在标题安全框内，字号符合行业惯例（对白字幕高度约为画面有效高度的 5%）。"
+    });
+  }
+  if(out.length === 0){
+    out.push({ic:"✅", ac:"#5ee8b0", lv:"ok", t:"各项指标均衡达标", d:"未发现结构性短板，声音、画面、剪辑节奏与字幕规范均处于良好区间。", rx:"处方：进入艺术表达提升阶段——尝试在技术全对的基础上，做一次「减法剪辑」，检验是否能用更少的镜头传达同样的情绪强度。"});
+  }
+  // 思政融合诊断，始终追加
+  out.push({
+    ic:"🌾", ac:"#fb923c", lv:"sz",
+    t:"价值维度：技术指标之外的追问",
+    d:"以上诊断全部停留在「技术是否合格」层面。但这部片子的拍摄对象是真实的人——"+(w.type==="演播室新闻"?"是新闻事件中的当事人":"是田间、车间、街巷里的普通劳动者")+"。技术参数可以量化，而镜头背后的立场无法量化：你把他们拍成了「被观看的对象」，还是「值得平视的人」？",
+    rx:"课堂追问：进入下方「情境化思政追问」环节，用机位高度、景别选择和提问方式，检验你的技术判断是否服务于正确的价值立场。"
+  });
+  return out;
+}
+
+/* SECTION: data-translator */
+const TRANS = [
+  {
+    k:"想拍出感动", out:"「感动」不是滤镜，是可测量的节奏与景别策略",
+    map:[
+      ["情绪铺垫段","单镜头时长拉长至 4–8s，减少切换频率，让观众有时间进入人物"],
+      ["情绪峰值点","切至特写或大特写，景别收紧 2 档以上；对焦锁定在眼睛"],
+      ["声音配合","峰值前 1.5s 起音乐渐入，人声电平保持在 -18dBFS 基准附近，避免音乐压过呼吸声"],
+      ["留白处理","峰值后保留 1–2s 静场或空镜头，不立刻接下一段信息"],
+      ["技术红线","全程真峰值不超过 -2dBTP，高光不超过 90IRE——感动的画面不能是失真和溢出的"]
+    ],
+    note:"学生常以为「感动」靠配乐和调色堆出来。真正起作用的是景别收紧的时机和留白的长度，这两项都能量化训练。"
+  },
+  {
+    k:"要大气、有格局", out:"「大气」= 景别跨度 + 运动速度 + 声场宽度的组合",
+    map:[
+      ["景别设计","必须出现大全景，且与近景/特写形成至少 3 档的景别跨度，避免全片中景"],
+      ["镜头运动","升降或横移，速度控制在每秒画面位移不超过 15%——过快变成「晃」，过慢变成「呆」"],
+      ["构图比例","主体在画面中占比不超过 1/5，留出环境信息量；地平线置于下三分线"],
+      ["声场","立体声宽度拉开，环境声电平比人声低 6–10dB 但不可缺失"],
+      ["时长","单个大气镜头保留 5s 以上，短于 3s 观众读不完环境信息"]
+    ],
+    note:"「大气」最容易被误解为「多拍航拍」。没有景别跨度和运动速度配合，航拍也只是「高」，不是「大气」。"
+  },
+  {
+    k:"要有节奏感", out:"「节奏感」= 切换密度曲线与情绪曲线的拟合度",
+    map:[
+      ["量化指标","剪辑节奏吻合度目标 ≥ 90%（见本页②情绪—节奏双轨图）"],
+      ["密度分布","情绪上扬段单镜均长压缩至 1.5–3s，平静段放宽至 4–7s，形成呼吸"],
+      ["对齐点","切换点落在音乐重音或人语句读处，误差控制在 ±2 帧内"],
+      ["避免碎切","连续 5 个以上镜头短于 1.5s 即判定为碎切，观众无法建立空间感"],
+      ["避免拖沓","连续 3 个以上镜头长于 8s 且无内容支撑，判定为节奏塌陷"]
+    ],
+    note:"节奏不是「剪得快」。快慢对比产生的落差才是节奏，全程同样快等于没有节奏。"
+  },
+  {
+    k:"画面要高级", out:"「高级感」= 低饱和 + 高动态范围保留 + 统一色调",
+    map:[
+      ["色彩","饱和度整体下调 10–20%，避免高饱和原色大面积出现"],
+      ["动态范围","亮部细节与暗部细节同时保留，画面评分中「亮部细节」是独立分项"],
+      ["色调统一","全片色温漂移控制在 ±300K 内，镜头间不出现冷暖跳跃"],
+      ["光比","主光与辅光比控制在 2:1 至 4:1，过平则寡淡、过硬则粗糙"],
+      ["构图减法","画面元素不超过 3 组，无关元素移出画框——高级感首先是「干净」"]
+    ],
+    note:"学生做「高级感」最常见的错误是把画面压暗、加暗角。暗不等于高级，丢失亮部细节只是曝光事故。"
+  },
+  {
+    k:"要真实、接地气", out:"「真实感」= 同期声完整度 + 长镜头比例 + 非干预式机位",
+    map:[
+      ["同期声","保留现场同期声，环境声不可全部替换为配乐；人声电平波动是真实的证据"],
+      ["长镜头","关键劳动/生活段落使用 15s 以上不切的长镜头，保留时间的连续性"],
+      ["机位高度","与被拍摄者视线齐平（平视），拒绝俯拍带来的「审视感」"],
+      ["介入痕迹","避免让被拍摄者看镜头、摆姿势；跟拍优于摆拍"],
+      ["技术底线","真实不等于粗糙——焦点必须实、曝光必须准、声音必须不削波"]
+    ],
+    note:"「真实」是纪录片伦理的底线，也是技术门槛最高的一种风格：不能用剪辑掩盖拍摄时的偷懒。"
+  },
+  {
+    k:"要有紧张感", out:"「紧张感」= 短镜头 + 特写压迫 + 声音先行",
+    map:[
+      ["景别","以近景、特写为主，压缩观众的心理距离"],
+      ["切换","单镜时长压缩至 1–2.5s，但不低于 0.8s（低于则视觉信息无法读取）"],
+      ["声音","声音先于画面进入（J-cut），或让环境声突然抽空制造静默"],
+      ["运镜","轻微手持晃动，幅度控制在画面位移 5% 以内"],
+      ["电平","紧张段落响度可比基准提升 2–3LU，但真峰值仍须守住 -2dBTP"]
+    ],
+    note:"紧张感最忌「全程紧张」。必须有松—紧—松的结构，对比才产生张力。"
+  }
+];
+
+/* SECTION: data-sizheng */
+const SITUATIONS = [
+  {
+    id:"farm", tag:"田间地头 · 乡村振兴",
+    q:"你的拍摄对象是一位在稻田里劳作了三十年的乡村致富带头人。此刻他正弯腰插秧，裤腿全是泥。请回答：你的第一个镜头，机位怎么架、景别怎么取？",
+    opts:[
+      {k:"A", t:"高机位俯拍大全景", d:"无人机或高台俯拍，展现稻田规模与线条美",
+       f:[
+        {lv:1, lb:"技术指标层", t:"俯拍大全景的曝光挑战极大：天空与地面光比常超过 8 档，很容易天空溢出或地面死黑。若真这么拍，必须用渐变灰滤镜或包围曝光合成，高光控制在 90IRE 以内。"},
+        {lv:2, lb:"艺术表达层", t:"构图上确实「好看」——稻田的线条、色块、光影都很上镜。但俯拍会让人物在画面中缩小成一个点，观众看到的是「风景里的一个人影」，而不是「一个人」。"},
+        {lv:3, lb:"价值立场层", t:"俯拍自带「审视」和「居高临下」的观看位置。把一位劳动了三十年的人拍成风景的装饰元素，是把他从主体降格为客体。乡村振兴的记录，主角必须是人，不是背景。"}
+       ]},
+      {k:"B", t:"平视中近景，机位放低到与他视线齐平", d:"蹲下或坐在田埂上，镜头与人物眼睛同高",
+       f:[
+        {lv:1, lb:"技术指标层", t:"平视中近景是最考验基本功的机位：背景杂乱需要大光圈虚化，但光圈过大又易跑焦，焦点准确率必须守在 90% 以上；泥水反光强，需控高光溢出。这个机位没有技术捷径。"},
+        {lv:2, lb:"艺术表达层", t:"中近景保留了人物的表情、手上的泥、额头的汗——这些是叙述「三十年」最有效的视觉证据。观众能看清他，才可能记住他。"},
+        {lv:3, lb:"价值立场层", t:"平视是最具尊重感的观看位置。机位高度从来不只是技术选择，它是拍摄者与被拍摄者的关系宣言：我不是来俯视你的，我是来与你对话的。把「劳动」拍成「尊严」，从蹲下来的那一刻开始。"}
+       ]},
+      {k:"C", t:"低机位仰拍特写", d:"从下往上拍，让人物显得高大、有英雄气",
+       f:[
+        {lv:1, lb:"技术指标层", t:"仰拍容易把天空作为背景，需注意天空过曝；同时仰角会拉长下颌、压缩五官，肤色还原和面部光比都要重新校。白平衡在强天光下易偏冷，需手动校准至 D65 附近。"},
+        {lv:2, lb:"艺术表达层", t:"仰拍确实能制造崇高感，用在英雄人物、纪念碑式表达上有效。但它同时带来距离感——观众被放在了「仰望」的位置，人物被推远了。"},
+        {lv:3, lb:"价值立场层", t:"把一位普通劳动者拍成「英雄符号」，看起来是赞美，实际是脸谱化。真实的他会有疲惫、会抱怨天气、会算账。仰拍抹掉了这些「不完美」，也就抹掉了真实的人。纪录的伦理是呈现，不是塑造。"}
+       ]},
+      {k:"D", t:"跟拍长镜头，跟着他走一段田埂", d:"不切镜头，完整保留一段连续的劳动时间",
+       f:[
+        {lv:1, lb:"技术指标层", t:"跟拍长镜头是稳定度的极限考验：画面稳定度需 ≥ 95%，走动时的垂直起伏必须用稳定器或滑步消除；同时全程跟焦，焦点准确率不能掉；单次时长 15s 以上，任何一次失误都无法通过剪辑掩盖。"},
+        {lv:2, lb:"艺术表达层", t:"长镜头保留了劳动的真实时间和真实节奏。观众不是「看到」他干活，而是「陪着」他干了一段活。这种时间上的共在感，是任何碎切都换不来的。"},
+        {lv:3, lb:"价值立场层", t:"愿意花时间跟拍，本身就是一种态度：我认为你正在做的这件事，值得被完整看见。不切镜头意味着不替观众做判断、不替人物做修饰——把解释权交还给真实。这是纪录片工作者最朴素的职业操守。"}
+       ]}
+    ]
+  },
+  {
+    id:"factory", tag:"车间 · 大国工匠",
+    q:"你要拍摄一位在数控机床前工作了三十五年的高级技师。车间噪音 92 分贝，光线是顶部日光灯的冷白光。他的绝活是听声音判断刀具磨损。请回答：这段「绝活」你怎么拍、怎么录？",
+    opts:[
+      {k:"A", t:"现场同期声实录，保留机床噪音", d:"不铺音乐，让观众听见真实的车间",
+       f:[
+        {lv:1, lb:"技术指标层", t:"92 分贝环境对录音是硬考验：需指向性话筒近讲拾音，输入增益严格下调，真峰值守住 -2dBTP 上限（GY/T 364-2023），否则机床启动瞬间必然削波。同时平均响度仍需回到 -24LKFS，靠压缩而非削峰。"},
+        {lv:2, lb:"艺术表达层", t:"噪音在这个题材里不是干扰，而是信息本身。他的绝活是「听声音判断刀具磨损」——如果把噪音抹掉，观众就永远无法理解他的能力究竟难在哪里。"},
+        {lv:3, lb:"价值立场层", t:"愿意保留噪音，就是愿意保留劳动现场的真实质感。把工人的工作环境「美化」成安静的样板间，是对这份职业的失真。真正的敬意不是让他们看起来体面，而是让他们的难度被看见。"}
+       ]},
+      {k:"B", t:"全片铺满激昂配乐，噪音压到最低", d:"用音乐烘托大国工匠的崇高感",
+       f:[
+        {lv:1, lb:"技术指标层", t:"技术上最容易达标：音乐铺底后响度范围小、峰值可控，平均响度轻松落到 -24LKFS。但代价是同期声几乎全部丢失，声音信息量归零。"},
+        {lv:2, lb:"艺术表达层", t:"音乐能制造情绪，却不能替代证据。观众被音乐推着「感觉他很厉害」，但始终不知道他到底厉害在哪。这种感动是廉价的、看完就忘的。"},
+        {lv:3, lb:"价值立场层", t:"用配乐覆盖劳动现场，本质上是把复杂的专业能力简化为一段煽情叙事。工匠精神的内核是「三十五年只做一件事」的枯燥与精确，配乐越激昂，越掩盖了这份枯燥的分量。"}
+       ]},
+      {k:"C", t:"特写手部与刀具，冷白光下补一支暖光", d:"用光比塑造质感，突出手部的细节",
+       f:[
+        {lv:1, lb:"技术指标层", t:"顶部日光灯色温约 5600–6500K 且常有频闪，需把快门设为 1/50 或 1/100 规避频闪条纹；补暖光后要注意混合光源的白平衡取舍，建议手动锁定色温而非自动，避免镜头间色调跳变。手部高光（金属反光）必须控制在 90IRE 内，否则质感全丢。"},
+        {lv:2, lb:"艺术表达层", t:"手是这个题材最有说服力的视觉主体：老茧、油渍、稳定的动作，都在讲「三十五年」。特写把叙事焦点从「环境」收束到「人」，是有效的选择。"},
+        {lv:3, lb:"价值立场层", t:"愿意为一双手布光，说明你认为这双手值得被认真对待。光比不是炫技，是把观众的注意力郑重地交到劳动者身上。但要注意：补光不能美化掉油渍和老茧，修饰过度就变成摆拍。"}
+       ]},
+      {k:"D", t:"让他对着镜头讲解原理，做成访谈", d:"信息最清晰，观众最容易听懂",
+       f:[
+        {lv:1, lb:"技术指标层", t:"访谈对声音要求最高：92 分贝环境下必须用领夹麦加指向麦双路备份，人声电平稳定在 -18dBFS 基准附近，与背景声保持 6–10dB 差；机位固定，稳定度容易达标。技术上是四个方案里最稳妥的。"},
+        {lv:2, lb:"艺术表达层", t:"信息传递效率最高，但视觉信息量最低——观众看到的是「一个人在说话」。「听声辨刀」这种身体性技能，用语言转述必然损耗，看得见的绝活被讲成了听说的绝活。"},
+        {lv:3, lb:"价值立场层", t:"访谈式处理容易滑向「让他解释自己」，把劳动者放在被提问、被考核的位置上。更值得警惕的是：如果只拍讲述不拍操作，观众记住的是他的口才，而不是他的手艺。"}
+       ]}
+    ]
+  },
+  {
+    id:"studio", tag:"演播室 · 时政新闻",
+    q:"你们组要制作一期关于「基层医保政策落地」的演播室新闻节目，需要连线一位乡镇卫生院院长。连线信号不稳，画面偶有卡顿，对方背景是略显凌乱的办公室。请回答：怎么处理？",
+    opts:[
+      {k:"A", t:"如实播出卡顿画面，不修饰", d:"真实优先，观众有权看到实际情况",
+       f:[
+        {lv:1, lb:"技术指标层", t:"信号卡顿会造成码率骤降、画面块状失真，播出级技术审查通常不予通过；同时音频可能出现断续，响度波动超出可控范围。技术上这是不合格素材。"},
+        {lv:2, lb:"艺术表达层", t:"「真实」与「粗糙」不是一回事。卡顿不会增加信息量，只会不断提醒观众「这个节目制作条件有限」，注意力从内容转移到技术故障上。"},
+        {lv:3, lb:"价值立场层", t:"时政新闻承担着政策传达的公共职能。播出明显技术缺陷的素材，会让公众对政策发布本身的严肃性产生怀疑——这不是真实，这是失职。真实的前提是专业。"}
+       ]},
+      {k:"B", t:"提前沟通重录，或改用电话音频+资料画面", d:"保证播出质量，规避技术风险",
+       f:[
+        {lv:1, lb:"技术指标层", t:"重录可确保画面稳定度、曝光、焦点全部达标；改电话音频则需单独处理音频链路，人声响度对齐 -24LKFS、真峰值守住 -2dBTP，资料画面要注意版权与画面质量下限。这是四个方案里技术可控性最高的。"},
+        {lv:2, lb:"艺术表达层", t:"观众获得的是完整、流畅、信息密度高的新闻段落。资料画面若能准确对应内容，叙事效率甚至高于单一连线画面。"},
+        {lv:3, lb:"价值立场层", t:"为基层同志重录一次，也是尊重——不让他以「信号不好的样子」出现在全国观众面前。同时守住了时政新闻的专业底线：公共信息的传达必须建立在可靠的制作质量上。"}
+       ]},
+      {k:"C", t:"给对方的凌乱背景做虚拟背景替换", d:"让画面看起来更专业、更整齐",
+       f:[
+        {lv:1, lb:"技术指标层", t:"抠像对光线要求极高：需均匀绿幕或纯色背景、无溢色、主体边缘清晰。在信号本就不稳的连线上做实时抠像，边缘毛刺和抖动几乎必然出现，反而放大技术缺陷。"},
+        {lv:2, lb:"艺术表达层", t:"整齐的虚拟背景确实「专业」，但也会让画面失去信息——观众再也看不出这是一位真正在基层办公的院长。"},
+        {lv:3, lb:"价值立场层", t:"这是最需要警惕的一项。那间「略显凌乱的办公室」恰恰是最有力的证据：桌上堆的病历、墙上的排班表、窗外的乡镇街景，都在说明他就在现场。把真实的工作环境替换成一块干净的蓝幕，等于抹掉了基层工作的真实性。修饰不能修掉事实。"}
+       ]},
+      {k:"D", t:"保留背景原貌，只修技术问题（稳定、曝光、声音）", d:"技术该修的修，事实不该动的不动",
+       f:[
+        {lv:1, lb:"技术指标层", t:"需要做的是：卡顿段落截取可用部分或降级为音频、画面做增稳处理、曝光与白平衡校正至标准区间、音频响度对齐 -24LKFS 且真峰值不越 -2dBTP。技术修复不等于内容改造。"},
+        {lv:2, lb:"艺术表达层", t:"观众看到的是一个清晰、稳定、声音达标的新闻段落，同时保留了基层办公室的真实质感。信息量与专业度兼得。"},
+        {lv:3, lb:"价值立场层", t:"这就是新闻工作者应有的分寸感：技术缺陷是我们的责任，必须修好；客观事实不是我们的素材，无权改动。分清「什么该修、什么不能动」，是新闻伦理最日常的一次练习。"}
+       ]}
+    ]
+  }
+];
+
+/* SECTION: data-workflow */
+const FLOW = [
+  {st:"课前 · 采集", h:"作品提交与自动分析", li:["学生上传成片或课堂实拍素材","系统自动提取声画技术参数","生成个人诊断报告，课前推送"], ai:"AI 介入：批量解析音频响度/真峰值、逐镜头曝光与白平衡、焦点与稳定度评估"},
+  {st:"课中 · 诊断", h:"数据报告集体读图", li:["投屏展示班级指标分布","学生自述创作意图","教师引导对照数据找偏差"], ai:"AI 介入：生成情绪—节奏双轨图，把「感觉不对」定位为「哪一段、差多少」"},
+  {st:"课中 · 转化", h:"技术—艺术表达翻译", li:["学生说出抽象表达诉求","翻译器映射为可测技术参数","现场用上传视频诊断台验证"], ai:"AI 介入：视频音频电平表与画面曝光/白平衡分析，让参数当场可见"},
+  {st:"课中 · 升华", h:"情境化思政追问", li:["切换至真实拍摄情境","学生选择机位与景别方案","三层反馈：技术→表达→价值"], ai:"AI 介入：为每个技术方案生成技术可行性、艺术效果与价值立场的对照反馈"},
+  {st:"课后 · 迭代", h:"二次修改与增值评价", li:["按处方重做问题环节","提交修改版，系统对比前后数据","增值分计入过程性评价"], ai:"AI 介入：自动生成前后对比报告，量化「改了什么、改进了多少」"}
+];
+
+/* ============================================================
+   SECTION: utils
+   ============================================================ */
+const $ = function(id){ return document.getElementById(id); };
+function el(tag, cls, txt){
+  const n = document.createElement(tag);
+  if(cls) n.className = cls;
+  if(txt !== undefined && txt !== null) n.textContent = txt;
+  return n;
+}
+function clamp(v,a,b){ return Math.max(a, Math.min(b, v)); }
+
+function setupCanvas(cv){
+  const dpr = window.devicePixelRatio || 1;
+  const r = cv.getBoundingClientRect();
+  const w = Math.max(1, Math.round(r.width));
+  const h = Math.max(1, Math.round(r.height || r.width * 0.5));
+  cv.width = Math.round(w * dpr);
+  cv.height = Math.round(h * dpr);
+  const ctx = cv.getContext("2d");
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  return {ctx:ctx, w:w, h:h};
+}
+function roundRect(ctx,x,y,w,h,r){
+  const rr = Math.min(r, w/2, h/2);
+  ctx.beginPath();
+  ctx.moveTo(x+rr,y);
+  ctx.arcTo(x+w,y,x+w,y+h,rr);
+  ctx.arcTo(x+w,y+h,x,y+h,rr);
+  ctx.arcTo(x,y+h,x,y,rr);
+  ctx.arcTo(x,y,x+w,y,rr);
+  ctx.closePath();
+}
+
+let RESIZE_Q = [];
+function onResize(){
+  RESIZE_Q.forEach(function(f){ try{ f(); }catch(e){} });
+}
+window.addEventListener("resize", function(){
+  clearTimeout(window.__rz);
+  window.__rz = setTimeout(onResize, 130);
+});
+
+/* ============================================================
+   SECTION: state
+   ============================================================ */
+const STATE = { src:"mock", work:WORKS[0], shot:0, trans:0, sit:0 };
+
+/* ============================================================
+   SECTION: render-metrics
+   ============================================================ */
+function metricDefs(w){
+  const m = w.m;
+  const tpPct = clamp((m.tp + 60) / 58 * 100, 0, 100);
+  const loudPct = clamp(100 - Math.abs(m.loud + 24) * 9, 0, 100);
+  return [
+    {lb:"真峰值电平", v:m.tp.toFixed(1), u:"dBTP", pct:tpPct, ac: m.tp > -2 ? "#ef4444" : "#5ee8b0",
+     tg:"上限 -2dBTP（GY/T 364-2023）", st: m.tp > -2 ? ["bad","超限"] : (m.tp > -3 ? ["warn","临界"] : ["ok","达标"])},
+    {lb:"平均响度", v:m.loud.toFixed(1), u:"LKFS", pct:loudPct, ac: Math.abs(m.loud+24)>2.5 ? "#fcd34d" : "#5ee8b0",
+     tg:"目标 -24LKFS", st: Math.abs(m.loud+24)>2.5 ? ["warn","偏离"] : ["ok","达标"]},
+    {lb:"响度范围", v:m.lr.toFixed(1), u:"LU", pct:clamp(100-m.lr*7,0,100), ac: m.lr>9 ? "#fcd34d" : "#22d3ee",
+     tg:"建议 ≤ 8LU", st: m.lr>9 ? ["warn","动态偏大"] : ["ok","适中"]},
+    {lb:"曝光准确率", v:m.expo.toFixed(1), u:"%", pct:m.expo, ac: m.expo<85 ? "#fcd34d" : "#5ee8b0",
+     tg:"安全区 45–75 IRE 内镜头占比", st: m.expo<85 ? ["warn","偏离"] : ["ok","良好"]},
+    {lb:"高光溢出率", v:m.clip.toFixed(1), u:"%", pct:clamp(100-m.clip*11,0,100), ac: m.clip>3 ? "#ef4444" : "#5ee8b0",
+     tg:"应 ≤ 2%", st: m.clip>3 ? ["bad","溢出"] : ["ok","达标"]},
+    {lb:"实测色温", v:String(m.wb), u:"K", pct:clamp(100-Math.abs(m.wb-6500)/14,0,100), ac: Math.abs(m.wb-6500)>480 ? "#fcd34d" : "#5ee8b0",
+     tg:"基准 D65（6500K）", st: Math.abs(m.wb-6500)>480 ? ["warn","漂移"] : ["ok","达标"]},
+    {lb:"构图合规率", v:m.comp.toFixed(1), u:"%", pct:m.comp, ac: m.comp<85 ? "#fcd34d" : "#22d3ee",
+     tg:"三分法/主体位置达标镜头占比", st: m.comp<85 ? ["warn","待改"] : ["ok","优秀"]},
+    {lb:"画面稳定度", v:m.stab.toFixed(1), u:"%", pct:m.stab, ac: m.stab<88 ? "#fcd34d" : "#5ee8b0",
+     tg:"抖动幅度阈值内镜头占比", st: m.stab<88 ? ["warn","抖动"] : ["ok","稳定"]},
+    {lb:"焦点准确率", v:m.foc.toFixed(1), u:"%", pct:m.foc, ac: m.foc<82 ? "#ef4444" : "#5ee8b0",
+     tg:"主体合焦镜头占比", st: m.foc<82 ? ["bad","跑焦"] : ["ok","达标"]},
+    {lb:"剪辑节奏吻合度", v:m.rhythm.toFixed(1), u:"%", pct:m.rhythm, ac: m.rhythm<85 ? "#a78bfa" : "#5ee8b0",
+     tg:"切换密度与情绪曲线拟合度", st: m.rhythm<85 ? ["warn","错位"] : ["ok","吻合"]},
+    {lb:"字幕规范率", v:m.sub.toFixed(1), u:"%", pct:m.sub, ac: m.sub<95 ? "#fcd34d" : "#5ee8b0",
+     tg:"播出字幕标准符合度", st: m.sub<95 ? ["warn","待校"] : ["ok","达标"]},
+    {lb:"成片完整度", v:m.full.toFixed(0), u:"%", pct:m.full, ac:"#22d3ee",
+     tg:"环节完整、无缺片段", st:["ok","完整"]}
+  ];
+}
+
+function renderMetrics(){
+  const w = STATE.work;
+  const g = $("mtGrid");
+  g.textContent = "";
+  metricDefs(w).forEach(function(d){
+    const c = el("div","card mt");
+    c.style.setProperty("--ac", d.ac);
+    const lb = el("div","mt-lb");
+    lb.appendChild(document.createTextNode(d.lb));
+    const tg = el("span","tag "+d.st[0], d.st[1]);
+    lb.appendChild(tg);
+    const vl = el("div","mt-vl mono");
+    vl.appendChild(document.createTextNode(d.v));
+    const u = el("span","u", d.u);
+    vl.appendChild(u);
+    const bar = el("div","mt-bar");
+    const fill = el("i");
+    fill.style.width = "0%";
+    bar.appendChild(fill);
+    const t = el("div","mt-tg", d.tg);
+    c.appendChild(lb); c.appendChild(vl); c.appendChild(bar); c.appendChild(t);
+    g.appendChild(c);
+    setTimeout(function(){ fill.style.width = clamp(d.pct,0,100) + "%"; }, 60);
+  });
+
+  // 评分环
+  $("scVal").textContent = w.score.toFixed(1);
+  $("wkName").textContent = w.name;
+  $("wkMeta").textContent = w.group + " · " + w.dur + " · " + w.type + " · " + w.shots.length + " 个镜头";
+  const tg = $("wkTags");
+  tg.textContent = "";
+  w.tags.forEach(function(t){ tg.appendChild(el("span","tag "+t[0], t[1])); });
+  drawRing(w.score);
+}
+
+function drawRing(score){
+  const cv = $("cvRing");
+  const size = cv.getBoundingClientRect().width || 118;
+  const dpr = window.devicePixelRatio || 1;
+  cv.width = Math.round(size*dpr); cv.height = Math.round(size*dpr);
+  const ctx = cv.getContext("2d");
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  const cx = size/2, cy = size/2, r = size/2 - 11;
+  ctx.clearRect(0,0,size,size);
+  ctx.lineWidth = 9; ctx.lineCap = "round";
+  ctx.strokeStyle = "rgba(120,160,220,.16)";
+  ctx.beginPath(); ctx.arc(cx,cy,r,-Math.PI*0.75, Math.PI*0.75); ctx.stroke();
+  const g = ctx.createLinearGradient(0,0,size,size);
+  const col = score>=90 ? ["#5ee8b0","#22d3ee"] : score>=80 ? ["#22d3ee","#6366f1"] : score>=70 ? ["#fcd34d","#fb923c"] : ["#fb923c","#ef4444"];
+  g.addColorStop(0,col[0]); g.addColorStop(1,col[1]);
+  ctx.strokeStyle = g;
+  ctx.beginPath();
+  ctx.arc(cx,cy,r,-Math.PI*0.75, -Math.PI*0.75 + Math.PI*1.5*(score/100));
+  ctx.stroke();
+}
+
+/* ============================================================
+   SECTION: render-charts
+   ============================================================ */
+function axes(ctx,w,h,padL,padR,padT,padB){
+  return {x0:padL, x1:w-padR, y0:padT, y1:h-padB, w:w-padL-padR, h:h-padT-padB};
+}
+
+function drawAudio(){
+  const cv = $("cvAudio");
+  const s = setupCanvas(cv), ctx = s.ctx, w = s.w, h = s.h;
+  ctx.clearRect(0,0,w,h);
+  const a = axes(ctx,w,h,42,12,14,26);
+  const w_ = STATE.work;
+  const n = 90;
+  const curve = genCurve(n, 7000 + w_.shots.length, 0.62, 0.22, 0.24);
+  // 注入若干超限点
+  const overs = [];
+  for(let i=0;i<n;i++){
+    if(i % 23 === 11 || (i % 37 === 5 && w_.m.tp > -2)) { curve[i] = Math.min(1, curve[i] + 0.32); }
+  }
+  const dbOf = function(v){ return -60 + v*58; };
+  const yOf = function(db){ return a.y1 - (db + 60)/58 * a.h; };
+
+  // 网格
+  ctx.strokeStyle = "rgba(120,160,220,.12)"; ctx.lineWidth = 1;
+  ctx.font = "10px ui-monospace,Consolas,monospace"; ctx.fillStyle = "#6f83a6"; ctx.textAlign = "right";
+  [-60,-48,-36,-24,-12,-2].forEach(function(db){
+    const y = yOf(db);
+    ctx.beginPath(); ctx.moveTo(a.x0,y); ctx.lineTo(a.x1,y); ctx.stroke();
+    ctx.fillText(db+"", a.x0-6, y+3.5);
+  });
+
+  // -24LKFS 目标带
+  ctx.fillStyle = "rgba(94,232,176,.09)";
+  ctx.fillRect(a.x0, yOf(-21), a.w, yOf(-27)-yOf(-21));
+
+  // -2dBTP 红线
+  ctx.strokeStyle = "rgba(239,68,68,.75)"; ctx.lineWidth = 1.6;
+  ctx.setLineDash([5,4]);
+  ctx.beginPath(); ctx.moveTo(a.x0, yOf(-2)); ctx.lineTo(a.x1, yOf(-2)); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = "#fca5a5"; ctx.textAlign = "left"; ctx.font = "9.5px ui-monospace,Consolas,monospace";
+  ctx.fillText("-2dBTP", a.x0+4, yOf(-2)-4);
+
+  // 曲线填充
+  const grad = ctx.createLinearGradient(0,a.y0,0,a.y1);
+  grad.addColorStop(0,"rgba(34,211,238,.34)");
+  grad.addColorStop(1,"rgba(34,211,238,.02)");
+  ctx.beginPath();
+  curve.forEach(function(v,i){
+    const x = a.x0 + i/(n-1)*a.w, y = yOf(dbOf(v));
+    if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+  });
+  ctx.lineTo(a.x1,a.y1); ctx.lineTo(a.x0,a.y1); ctx.closePath();
+  ctx.fillStyle = grad; ctx.fill();
+
+  // 曲线
+  ctx.beginPath();
+  curve.forEach(function(v,i){
+    const x = a.x0 + i/(n-1)*a.w, y = yOf(dbOf(v));
+    if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+  });
+  ctx.strokeStyle = "#22d3ee"; ctx.lineWidth = 1.9; ctx.lineJoin="round"; ctx.stroke();
+
+  // 标注点
+  curve.forEach(function(v,i){
+    const db = dbOf(v);
+    if(db > -2 || db < -50){
+      const x = a.x0 + i/(n-1)*a.w, y = yOf(clamp(db,-58,-2));
+      overs.push({x:x,y:y,db:db,i:i});
+      ctx.beginPath(); ctx.arc(x,y,3.4,0,Math.PI*2);
+      ctx.fillStyle = db > -2 ? "#ef4444" : "#fb923c"; ctx.fill();
+      ctx.strokeStyle = "rgba(255,255,255,.65)"; ctx.lineWidth = 1; ctx.stroke();
+    }
+  });
+
+  // x 轴标签
+  ctx.fillStyle = "#6f83a6"; ctx.font = "10px ui-monospace,Consolas,monospace"; ctx.textAlign="center";
+  const totalSec = Math.round(w_.shots.reduce(function(s,x){return s+x.dur;},0));
+  [0,0.25,0.5,0.75,1].forEach(function(p){
+    const x = a.x0 + p*a.w;
+    const sec = Math.round(totalSec*p);
+    ctx.fillText(Math.floor(sec/60)+":"+String(sec%60).padStart(2,"0"), x, h-8);
+  });
+
+  const overN = overs.filter(function(o){return o.db > -2;}).length;
+  const lowN = overs.length - overN;
+  const nt = $("audioNote");
+  nt.textContent = "";
+  const b1 = document.createElement("b");
+  b1.textContent = "诊断：";
+  nt.appendChild(b1);
+  nt.appendChild(document.createTextNode(
+    "全片共检出 " + overN + " 处峰值突破 -2dBTP 上限（削波失真，后期不可修复），" + lowN + " 处低于 -50dB（有效信息缺失）。" +
+    "实测真峰值 " + w_.m.tp.toFixed(1) + "dBTP、平均响度 " + w_.m.loud.toFixed(1) + "LKFS、响度范围 " + w_.m.lr.toFixed(1) + "LU。" +
+    (w_.m.tp > -2 ? "声音已越红线，属于必须返工的硬伤。" : "声音在标准区间内，可进入细节打磨。")
+  ));
+}
+
+function drawExpo(){
+  const cv = $("cvExpo");
+  const s = setupCanvas(cv), ctx = s.ctx, w = s.w, h = s.h;
+  ctx.clearRect(0,0,w,h);
+  const a = axes(ctx,w,h,38,38,14,26);
+  const sh = STATE.work.shots;
+  const n = sh.length;
+
+  // 安全区
+  const yL = function(v){ return a.y1 - (v/100)*a.h; };
+  ctx.fillStyle = "rgba(255,255,255,.05)";
+  ctx.fillRect(a.x0, yL(75), a.w, yL(45)-yL(75));
+  ctx.strokeStyle = "rgba(255,255,255,.2)"; ctx.lineWidth = 1; ctx.setLineDash([4,4]);
+  [45,75].forEach(function(v){ ctx.beginPath(); ctx.moveTo(a.x0,yL(v)); ctx.lineTo(a.x1,yL(v)); ctx.stroke(); });
+  ctx.setLineDash([]);
+
+  ctx.font = "10px ui-monospace,Consolas,monospace"; ctx.fillStyle="#6f83a6"; ctx.textAlign="right";
+  [0,25,50,75,100].forEach(function(v){ ctx.fillText(v+"", a.x0-6, yL(v)+3.5); });
+
+  // 色温漂移（右轴）
+  const wbY = function(k){ return a.y1 - clamp((k-4500)/4000,0,1)*a.h; };
+  ctx.strokeStyle = "rgba(251,146,60,.2)"; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.moveTo(a.x0, wbY(6500)); ctx.lineTo(a.x1, wbY(6500)); ctx.stroke();
+
+  const xs = function(i){ return a.x0 + (n===1?0.5:i/(n-1))*a.w; };
+
+  // 曝光柱
+  sh.forEach(function(x,i){
+    const bw = Math.max(3, a.w/n*0.52);
+    const yy = yL(x.expo);
+    const bad = x.expo < 45 || x.expo > 75;
+    ctx.fillStyle = bad ? "rgba(167,139,250,.85)" : "rgba(167,139,250,.42)";
+    roundRect(ctx, xs(i)-bw/2, yy, bw, a.y1-yy, 2); ctx.fill();
+  });
+
+  // 色温折线
+  ctx.beginPath();
+  sh.forEach(function(x,i){ const px=xs(i), py=wbY(x.wb); if(i===0)ctx.moveTo(px,py); else ctx.lineTo(px,py); });
+  ctx.strokeStyle = "#fb923c"; ctx.lineWidth = 1.8; ctx.stroke();
+  sh.forEach(function(x,i){
+    if(Math.abs(x.wb-6500)>520){
+      ctx.beginPath(); ctx.arc(xs(i), wbY(x.wb), 3.1, 0, Math.PI*2);
+      ctx.fillStyle="#fb923c"; ctx.fill();
+      ctx.strokeStyle="rgba(255,255,255,.6)"; ctx.lineWidth=1; ctx.stroke();
+    }
+  });
+
+  ctx.fillStyle="#6f83a6"; ctx.textAlign="center"; ctx.font="10px ui-monospace,Consolas,monospace";
+  const step = Math.max(1, Math.floor(n/6));
+  for(let i=0;i<n;i+=step){ ctx.fillText("S"+sh[i].no, xs(i), h-8); }
+
+  ctx.textAlign="left"; ctx.fillStyle="#fdba74"; ctx.font="10px ui-monospace,Consolas,monospace";
+  ctx.fillText("K→", a.x1+6, a.y0+10);
+
+  const badExpo = sh.filter(function(x){return x.expo<45||x.expo>75;}).length;
+  const badWb = sh.filter(function(x){return Math.abs(x.wb-6500)>520;}).length;
+  const nt = $("expoNote");
+  nt.textContent="";
+  const b = document.createElement("b"); b.textContent="诊断："; nt.appendChild(b);
+  nt.appendChild(document.createTextNode(
+    n + " 个镜头中 " + badExpo + " 个曝光落在安全区（45–75 IRE）之外，" + badWb + " 个镜头色温偏离 D65 基准超过 ±520K。" +
+    (badWb > 2 ? "镜头间存在明显冷暖跳跃，成片色调不连续，观众会产生空间割裂感。" : "色调基本连贯。") +
+    "柱高为逐镜头平均曝光，橙线为色温漂移轨迹。"
+  ));
+}
+
+function drawRhythm(){
+  const cv = $("cvRhythm");
+  const s = setupCanvas(cv), ctx = s.ctx, w = s.w, h = s.h;
+  ctx.clearRect(0,0,w,h);
+  const a = axes(ctx,w,h,36,14,16,28);
+  const w_ = STATE.work;
+  const n = 60;
+  const emo = genCurve(n, 9100 + w_.shots.length, 0.5, 0.34, 0.13);
+  // 节奏曲线：吻合度越低，与情绪偏离越大
+  const mis = (100 - w_.m.rhythm)/100;
+  const rhy = emo.map(function(v,i){
+    return clamp(v*(1-mis*0.72) + Math.sin(i/n*Math.PI*3.1)*mis*0.3 + 0.13*mis, 0.05, 1);
+  });
+  const yOf = function(v){ return a.y1 - v*a.h; };
+
+  ctx.strokeStyle="rgba(120,160,220,.12)"; ctx.lineWidth=1;
+  ctx.font="10px ui-monospace,Consolas,monospace"; ctx.fillStyle="#6f83a6"; ctx.textAlign="right";
+  [0,0.25,0.5,0.75,1].forEach(function(v){
+    const y=yOf(v);
+    ctx.beginPath(); ctx.moveTo(a.x0,y); ctx.lineTo(a.x1,y); ctx.stroke();
+    ctx.fillText(Math.round(v*100)+"", a.x0-6, y+3.5);
+  });
+
+  // 错位区段高亮
+  ctx.fillStyle="rgba(239,68,68,.10)";
+  let start=null;
+  for(let i=0;i<n;i++){
+    const gap = emo[i]-rhy[i];
+    if(gap > 0.16 && start===null) start=i;
+    if((gap <= 0.16 || i===n-1) && start!==null){
+      const x0=a.x0+start/(n-1)*a.w, x1=a.x0+i/(n-1)*a.w;
+      ctx.fillRect(x0, a.y0, Math.max(2,x1-x0), a.h);
+      start=null;
+    }
+  }
+
+  function line(arr, color, width, dash){
+    ctx.beginPath();
+    arr.forEach(function(v,i){
+      const x=a.x0+i/(n-1)*a.w, y=yOf(v);
+      if(i===0)ctx.moveTo(x,y); else ctx.lineTo(x,y);
+    });
+    ctx.strokeStyle=color; ctx.lineWidth=width; ctx.lineJoin="round";
+    if(dash) ctx.setLineDash(dash);
+    ctx.stroke(); ctx.setLineDash([]);
+  }
+  line(rhy, "#22d3ee", 2.1);
+  line(emo, "#fb923c", 2.1);
+
+  ctx.fillStyle="#6f83a6"; ctx.textAlign="center"; ctx.font="10px ui-monospace,Consolas,monospace";
+  const totalSec = Math.round(w_.shots.reduce(function(s,x){return s+x.dur;},0));
+  [0,0.25,0.5,0.75,1].forEach(function(p){
+    const sec=Math.round(totalSec*p);
+    ctx.fillText(Math.floor(sec/60)+":"+String(sec%60).padStart(2,"0"), a.x0+p*a.w, h-8);
+  });
+
+  let gaps=0, maxGap=0;
+  for(let i=0;i<n;i++){ const g=emo[i]-rhy[i]; if(g>0.16)gaps++; if(g>maxGap)maxGap=g; }
+  const nt=$("rhythmNote");
+  nt.textContent="";
+  const b=document.createElement("b"); b.textContent="诊断："; nt.appendChild(b);
+  nt.appendChild(document.createTextNode(
+    "剪辑节奏吻合度 " + w_.m.rhythm.toFixed(1) + "%。全片检出 " + gaps + " 个采样点存在情绪—节奏错位（情绪强度高出节奏密度 16% 以上），最大错位幅度 " + Math.round(maxGap*100) + "%。" +
+    (w_.m.rhythm >= 90
+      ? "节奏与情绪高度拟合，切换密度随内容起伏同步变化，属于成熟处理。"
+      : "红色区段即「该燃没燃起来」的位置：内容情绪已上扬，但镜头切换密度未跟进。建议在这些区段把单镜均长压缩 30–40%，并让切换点对齐音乐重音。")
+  ));
+}
+
+function drawRadar(){
+  const cv = $("cvRadar");
+  const s = setupCanvas(cv), ctx = s.ctx, w = s.w, h = s.h;
+  ctx.clearRect(0,0,w,h);
+  const cx=w/2, cy=h/2+4, R=Math.min(w,h)/2-42;
+  const N=RADAR_AX.length;
+  const ang=function(i){ return -Math.PI/2 + i/N*Math.PI*2; };
+  const pt=function(i,v){ const r=R*v/100; return [cx+Math.cos(ang(i))*r, cy+Math.sin(ang(i))*r]; };
+
+  [0.25,0.5,0.75,1].forEach(function(f){
+    ctx.beginPath();
+    for(let i=0;i<N;i++){ const p=[cx+Math.cos(ang(i))*R*f, cy+Math.sin(ang(i))*R*f]; if(i===0)ctx.moveTo(p[0],p[1]); else ctx.lineTo(p[0],p[1]); }
+    ctx.closePath();
+    ctx.strokeStyle="rgba(120,160,220,"+(f===1?".24":".12")+")"; ctx.lineWidth=1; ctx.stroke();
+  });
+  for(let i=0;i<N;i++){
+    ctx.beginPath(); ctx.moveTo(cx,cy);
+    ctx.lineTo(cx+Math.cos(ang(i))*R, cy+Math.sin(ang(i))*R);
+    ctx.strokeStyle="rgba(120,160,220,.14)"; ctx.stroke();
+  }
+
+  function poly(vals, stroke, fill, lw){
+    ctx.beginPath();
+    vals.forEach(function(v,i){ const p=pt(i,v); if(i===0)ctx.moveTo(p[0],p[1]); else ctx.lineTo(p[0],p[1]); });
+    ctx.closePath();
+    ctx.fillStyle=fill; ctx.fill();
+    ctx.strokeStyle=stroke; ctx.lineWidth=lw; ctx.lineJoin="round"; ctx.stroke();
+    vals.forEach(function(v,i){
+      const p=pt(i,v);
+      ctx.beginPath(); ctx.arc(p[0],p[1],2.8,0,Math.PI*2); ctx.fillStyle=stroke; ctx.fill();
+    });
+  }
+  poly(CLASS_AVG, "rgba(251,146,60,.8)", "rgba(251,146,60,.10)", 1.6);
+  poly(STATE.work.radar, "#22d3ee", "rgba(34,211,238,.17)", 2.1);
+
+  ctx.font="11.5px -apple-system,'PingFang SC','Microsoft YaHei',sans-serif";
+  ctx.textAlign="center"; ctx.textBaseline="middle";
+  RADAR_AX.forEach(function(t,i){
+    const r=R+22;
+    const x=cx+Math.cos(ang(i))*r, y=cy+Math.sin(ang(i))*r;
+    ctx.fillStyle="#93a8ca";
+    ctx.fillText(t, x, y);
+    const v=STATE.work.radar[i];
+    ctx.fillStyle = v < CLASS_AVG[i]-4 ? "#fca5a5" : (v > CLASS_AVG[i]+4 ? "#5ee8b0" : "#8ba0c4");
+    ctx.font="10.5px ui-monospace,Consolas,monospace";
+    ctx.fillText(v+"", x, y+13);
+    ctx.font="11.5px -apple-system,'PingFang SC','Microsoft YaHei',sans-serif";
+  });
+  ctx.textBaseline="alphabetic";
+}
+
+/* ============================================================
+   SECTION: render-timeline
+   ============================================================ */
+function shotColor(x){
+  if(x.issues.some(function(i){return i.lv==="bad";})) return "#ef4444";
+  if(x.issues.some(function(i){return i.lv==="warn";})) return "#fcd34d";
+  return "#5ee8b0";
+}
+function shotBg(x){
+  const e = clamp(x.expo,0,100);
+  const warm = clamp((x.wb-5500)/2000,0,1);
+  const L = Math.round(16 + e*0.34);
+  const H = Math.round(190 + warm*40);
+  return "linear-gradient(160deg,hsl("+H+",34%,"+L+"%),hsl("+(H+18)+",30%,"+Math.max(8,L-9)+"%))";
+}
+
+function renderTimeline(){
+  const tl = $("tl");
+  tl.textContent = "";
+  STATE.work.shots.forEach(function(x,i){
+    const d = el("div","shot" + (i===STATE.shot ? " on" : ""));
+    d.dataset.idx = String(i);
+    const th = el("div","shot-th");
+    th.style.background = shotBg(x);
+    const bg = el("span","badge", x.type);
+    const fl = el("span","flag");
+    fl.style.background = shotColor(x);
+    fl.style.boxShadow = "0 0 6px " + shotColor(x);
+    th.appendChild(bg); th.appendChild(fl);
+    th.appendChild(el("span", null, "S" + x.no));
+    const bd = el("div","shot-bd");
+    const bt = el("b", null, x.dur.toFixed(1) + "s · " + x.move);
+    bd.appendChild(bt);
+    bd.appendChild(el("span", null, x.issues.length ? (x.issues.length + " 项标注") : "无标注"));
+    d.appendChild(th); d.appendChild(bd);
+    d.addEventListener("click", function(){ STATE.shot = i; renderTimeline(); });
+    tl.appendChild(d);
+  });
+  renderShotDetail();
+}
+
+function renderShotDetail(){
+  const box = $("shotDt");
+  box.textContent = "";
+  const x = STATE.work.shots[STATE.shot];
+  if(!x) return;
+  const hd = el("div");
+  hd.style.cssText = "display:flex;gap:9px;align-items:center;flex-wrap:wrap";
+  const tt = el("h4", null, "S" + x.no + " · " + x.type + " · " + x.move);
+  tt.style.cssText = "font-size:14px;color:#f2f7ff";
+  hd.appendChild(tt);
+  hd.appendChild(el("span","tag " + (x.issues.length ? (x.issues.some(function(i){return i.lv==="bad";})?"bad":"warn") : "ok"),
+    x.issues.length ? (x.issues.length + " 项待改") : "合格"));
+  box.appendChild(hd);
+
+  const kv = el("dl","kv");
+  [["时长", x.dur.toFixed(1) + " s"],["稳定度", x.stab + " %"],["曝光", x.expo + " %"],
+   ["焦点准确率", x.foc + " %"],["实测色温", x.wb + " K"],["音频峰值", x.audio.toFixed(1) + " dBTP"]
+  ].forEach(function(p){
+    const d = el("div");
+    d.appendChild(el("dt", null, p[0]));
+    const dd = el("dd","mono", p[1]);
+    const num = parseFloat(p[1]);
+    if(p[0]==="音频峰值") dd.style.color = num > -2 ? "#fca5a5" : "#dbe4f3";
+    else if(p[0]==="实测色温") dd.style.color = Math.abs(num-6500)>520 ? "#fcd34d" : "#dbe4f3";
+    else if(p[0]!=="时长") dd.style.color = num < 80 ? "#fcd34d" : "#dbe4f3";
+    d.appendChild(dd);
+    kv.appendChild(d);
+  });
+  box.appendChild(kv);
+
+  if(x.issues.length === 0){
+    const ok = el("div","dx");
+    ok.style.setProperty("--ac","#5ee8b0");
+    const ic = el("div","dx-ic","✅");
+    const bd = el("div","dx-bd");
+    bd.appendChild(el("h4", null, "本镜头各项参数均在合格区间"));
+    bd.appendChild(el("p", null, "曝光、焦点、稳定度、白平衡与音频峰值均达标，可作为本片的参考镜头，用于组内互评时对照说明标准。"));
+    ok.appendChild(ic); ok.appendChild(bd);
+    box.appendChild(ok);
+    return;
+  }
+  const wrap = el("div");
+  wrap.style.marginTop = "11px";
+  x.issues.forEach(function(is){
+    const d = el("div","dx");
+    d.style.setProperty("--ac", is.lv==="bad" ? "#ef4444" : is.lv==="warn" ? "#fcd34d" : "#67e8f9");
+    d.appendChild(el("div","dx-ic", is.lv==="bad" ? "⛔" : is.lv==="warn" ? "⚠️" : "ℹ️"));
+    const bd = el("div","dx-bd");
+    bd.appendChild(el("h4", null, is.t));
+    bd.appendChild(el("p", null, is.d));
+    d.appendChild(bd);
+    wrap.appendChild(d);
+  });
+  box.appendChild(wrap);
+}
+
+/* ============================================================
+   SECTION: render-diagnosis
+   ============================================================ */
+function renderDiag(){
+  const box = $("dxList");
+  box.textContent = "";
+  diagnose(STATE.work).forEach(function(d){
+    const n = el("div","dx");
+    n.style.setProperty("--ac", d.ac);
+    n.appendChild(el("div","dx-ic", d.ic));
+    const bd = el("div","dx-bd");
+    bd.appendChild(el("h4", null, d.t));
+    bd.appendChild(el("p", null, d.d));
+    const rx = el("div","rx");
+    rx.appendChild(el("b", null, "训练处方 · "));
+    rx.appendChild(document.createTextNode(d.rx.replace(/^处方：/,"")));
+    bd.appendChild(rx);
+    n.appendChild(bd);
+    box.appendChild(n);
+  });
+}
+
+/* ============================================================
+   SECTION: render-translator
+   ============================================================ */
+function renderTrans(){
+  const l = $("trList");
+  l.textContent = "";
+  TRANS.forEach(function(t,i){
+    const b = el("button","tr-btn" + (i===STATE.trans ? " on" : ""));
+    b.type = "button";
+    b.appendChild(el("span", null, "「" + t.k + "」"));
+    b.addEventListener("click", function(){ STATE.trans = i; renderTrans(); });
+    l.appendChild(b);
+  });
+  const t = TRANS[STATE.trans];
+  const o = $("trOut");
+  o.textContent = "";
+  o.appendChild(el("h4", null, t.out));
+  const mp = el("div","tr-map");
+  t.map.forEach(function(m){
+    const d = el("div");
+    d.appendChild(el("b", null, m[0] + "　"));
+    d.appendChild(document.createTextNode(m[1]));
+    mp.appendChild(d);
+  });
+  o.appendChild(mp);
+  o.appendChild(el("div","tr-note", "教学提示：" + t.note));
+}
+
+/* ============================================================
+   SECTION: render-sizheng
+   ============================================================ */
+function renderSit(){
+  const tabs = $("sitTabs");
+  tabs.textContent = "";
+  SITUATIONS.forEach(function(s,i){
+    const b = el("button", i===STATE.sit ? "on" : "");
+    b.type = "button";
+    b.textContent = s.tag;
+    b.addEventListener("click", function(){ STATE.sit = i; renderSit(); });
+    tabs.appendChild(b);
+  });
+  const s = SITUATIONS[STATE.sit];
+  const q = $("sitQ");
+  q.textContent = "";
+  q.appendChild(el("div","lb","课堂追问"));
+  q.appendChild(el("p", null, s.q));
+
+  const ob = $("sitOpts");
+  ob.textContent = "";
+  s.opts.forEach(function(o,i){
+    const b = el("button","opt");
+    b.type = "button";
+    b.appendChild(el("div","k","方案 " + o.k));
+    b.appendChild(el("div","t", o.t));
+    b.appendChild(el("div","d", o.d));
+    b.addEventListener("click", function(){
+      Array.prototype.forEach.call(ob.children, function(c){ c.classList.remove("picked"); });
+      b.classList.add("picked");
+      renderFb(o);
+    });
+    ob.appendChild(b);
+  });
+
+  const fb = $("sitFb");
+  fb.className = "fb";
+  fb.textContent = "";
+}
+
+function renderFb(o){
+  const fb = $("sitFb");
+  fb.textContent = "";
+  const hd = el("div");
+  hd.style.cssText = "font-size:13px;color:#fdba74;font-weight:650;margin-bottom:9px";
+  hd.textContent = "AI 三层反馈 · 你选择了「方案 " + o.k + "： " + o.t + "」";
+  fb.appendChild(hd);
+  o.f.forEach(function(f){
+    const d = el("div","fb-lv lv" + f.lv);
+    d.appendChild(el("div","lb", f.lb));
+    d.appendChild(el("p", null, f.t));
+    fb.appendChild(d);
+  });
+  const sum = el("div","fb-lv");
+  sum.style.cssText = "background:rgba(94,232,176,.07);--ac:#5ee8b0";
+  sum.appendChild(el("div","lb","课堂小结"));
+  sum.appendChild(el("p", null,
+    "四个方案在技术层面都成立，差别在于机位高度与镜头取舍所隐含的观看位置。技术指标可以被 AI 量化，但「把谁放在画面中心、以什么姿态呈现」这个判断，只能由创作者的价值观决定。这正是电视制作课程要完成的一次融合：先学会把画面拍对，再想清楚为什么这样拍。"));
+  fb.appendChild(sum);
+  fb.className = "fb show";
+}
+
+/* ============================================================
+   SECTION: render-workflow
+   ============================================================ */
+function renderFlow(){
+  const box = $("wf");
+  box.textContent = "";
+  FLOW.forEach(function(f){
+    const d = el("div","wf-s");
+    d.appendChild(el("div","st", f.st));
+    d.appendChild(el("h4", null, f.h));
+    const ul = el("ul");
+    f.li.forEach(function(t){ ul.appendChild(el("li", null, t)); });
+    d.appendChild(ul);
+    d.appendChild(el("div","ai", f.ai));
+    box.appendChild(d);
+  });
+}
+
+/* ============================================================
+   SECTION: render-all
+   ============================================================ */
+function renderAll(){
+  renderMetrics();
+  drawAudio();
+  drawExpo();
+  drawRhythm();
+  renderTimeline();
+  renderDiag();
+  drawRadar();
+}
+RESIZE_Q = [drawAudio, drawExpo, drawRhythm, drawRadar, function(){ drawRing(STATE.work.score); }];
+
+/* ============================================================
+   SECTION: live-audio
+   ============================================================ */
+const LIVE = {
+  actx:null, mic:null, raf:null, stream:null, mediaSrc:null, fileAnalyser:null,
+  hist:[], peak:-60, max:-60, over:0, overCool:0,
+  loudSum:0, loudN:0
+};
+const HIST_N = 160;
+for(let i=0;i<HIST_N;i++) LIVE.hist.push(-60);
+
+function dbToPct(db){ return clamp((db+60)/58*100, 0, 100); }
+
+function drawLive(){
+  const cv = $("cvLive");
+  const s = setupCanvas(cv), ctx = s.ctx, w = s.w, h = s.h;
+  ctx.clearRect(0,0,w,h);
+  const padL=34, padR=8, padT=8, padB=16;
+  const x0=padL, x1=w-padR, y0=padT, y1=h-padB, aw=x1-x0, ah=y1-y0;
+  const yOf = function(db){ return y1 - (db+60)/58*ah; };
+
+  ctx.strokeStyle="rgba(120,160,220,.12)"; ctx.lineWidth=1;
+  ctx.font="9.5px ui-monospace,Consolas,monospace"; ctx.fillStyle="#6f83a6"; ctx.textAlign="right";
+  [-60,-45,-30,-15,-2].forEach(function(db){
+    ctx.beginPath(); ctx.moveTo(x0,yOf(db)); ctx.lineTo(x1,yOf(db)); ctx.stroke();
+    ctx.fillText(db+"", x0-5, yOf(db)+3);
+  });
+  ctx.strokeStyle="rgba(239,68,68,.7)"; ctx.setLineDash([4,3]); ctx.lineWidth=1.4;
+  ctx.beginPath(); ctx.moveTo(x0,yOf(-2)); ctx.lineTo(x1,yOf(-2)); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle="rgba(94,232,176,.08)";
+  ctx.fillRect(x0,yOf(-20),aw,yOf(-28)-yOf(-20));
+
+  const arr = LIVE.hist;
+  const grad = ctx.createLinearGradient(0,y0,0,y1);
+  grad.addColorStop(0,"rgba(34,211,238,.32)"); grad.addColorStop(1,"rgba(34,211,238,.02)");
+  ctx.beginPath();
+  arr.forEach(function(v,i){ const x=x0+i/(arr.length-1)*aw, y=yOf(v); if(i===0)ctx.moveTo(x,y); else ctx.lineTo(x,y); });
+  ctx.lineTo(x1,y1); ctx.lineTo(x0,y1); ctx.closePath(); ctx.fillStyle=grad; ctx.fill();
+  ctx.beginPath();
+  arr.forEach(function(v,i){ const x=x0+i/(arr.length-1)*aw, y=yOf(v); if(i===0)ctx.moveTo(x,y); else ctx.lineTo(x,y); });
+  ctx.strokeStyle="#22d3ee"; ctx.lineWidth=1.6; ctx.stroke();
+}
+
+function micLoop(){
+  if(!LIVE.analyser) return;
+  const buf = LIVE.buf;
+  LIVE.analyser.getFloatTimeDomainData(buf);
+  let sum=0, pk=0;
+  for(let i=0;i<buf.length;i++){
+    const v = buf[i];
+    sum += v*v;
+    const av = Math.abs(v);
+    if(av > pk) pk = av;
+  }
+  const rms = Math.sqrt(sum/buf.length);
+  let db = 20*Math.log10(Math.max(rms, 1e-7));
+  let tp = 20*Math.log10(Math.max(pk, 1e-7));
+  db = clamp(db, -60, 0); tp = clamp(tp, -60, 0);
+
+  LIVE.peak = tp;
+  if(tp > LIVE.max) LIVE.max = tp;
+  LIVE.loudSum += db; LIVE.loudN++;
+
+  if(tp > -2){
+    LIVE.overCool--;
+    if(LIVE.overCool <= 0){ LIVE.over++; LIVE.overCool = 12; }
+  } else LIVE.overCool = 0;
+
+  LIVE.hist.push(tp);
+  while(LIVE.hist.length > HIST_N) LIVE.hist.shift();
+
+  $("micFill").style.width = dbToPct(tp) + "%";
+  $("lvPeak").textContent = tp.toFixed(1) + " dBTP";
+  $("lvMax").textContent = LIVE.max.toFixed(1) + " dBTP";
+  const avgL = LIVE.loudN ? LIVE.loudSum/LIVE.loudN : -60;
+  $("lvLoud").textContent = avgL.toFixed(1) + " LKFS";
+  $("lvOver").textContent = LIVE.over + " 次";
+  $("lvOver").style.color = LIVE.over > 0 ? "#fca5a5" : "#5ee8b0";
+
+  const al = $("micAlarm");
+  if(tp > -2){ al.classList.add("show"); } else { al.classList.remove("show"); }
+
+  drawLive();
+  LIVE.raf = requestAnimationFrame(micLoop);
+}
+
+function startMic(){
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+    $("micStat").innerHTML = "";
+    $("micStat").appendChild(document.createTextNode("当前浏览器不支持麦克风采集"));
+    return;
+  }
+  $("micBtn").disabled = true;
+  $("micStat").textContent = "正在请求麦克风权限…";
+  navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false, noiseSuppression:false, autoGainControl:false}})
+  .then(function(stream){
+    LIVE.stream = stream;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    LIVE.actx = new AC();
+    const src = LIVE.actx.createMediaStreamSource(stream);
+    const an = LIVE.actx.createAnalyser();
+    an.fftSize = 2048;
+    an.smoothingTimeConstant = 0;
+    src.connect(an);
+    LIVE.analyser = an;
+    LIVE.buf = new Float32Array(an.fftSize);
+    $("micBtn").textContent = "停止采集";
+    $("micBtn").disabled = false;
+    $("micBtn").className = "btn dg";
+    $("micStat").innerHTML = "";
+    const b = document.createElement("b"); b.textContent = "采集中";
+    $("micStat").appendChild(document.createTextNode("状态："));
+    $("micStat").appendChild(b);
+    $("micStat").appendChild(document.createTextNode(" · 音频仅在本机分析，不上传不录制"));
+    micLoop();
+  })
+  .catch(function(err){
+    $("micBtn").disabled = false;
+    $("micStat").textContent = "麦克风开启失败：" + (err && err.name ? err.name : "未知错误") + "（请检查浏览器权限设置）";
+  });
+}
+
+function resetLiveAudio(){
+  LIVE.hist.fill(-60);
+  LIVE.peak = -60; LIVE.max = -60; LIVE.over = 0; LIVE.overCool = 0;
+  LIVE.loudSum = 0; LIVE.loudN = 0;
+  $("lvPeak").textContent = "-- dBTP";
+  $("lvMax").textContent = "-- dBTP";
+  $("lvLoud").textContent = "-- LKFS";
+  $("lvOver").textContent = "0 次";
+  $("lvOver").style.color = "#dbe4f3";
+  $("micFill").style.width = "0%";
+  $("micAlarm").classList.remove("show");
+}
+
+function stopLiveAudio(){
+  if(LIVE.raf) cancelAnimationFrame(LIVE.raf);
+  LIVE.raf = null;
+  if(LIVE.stream){ LIVE.stream.getTracks().forEach(function(t){ t.stop(); }); LIVE.stream = null; }
+  if(LIVE.mediaSrc){ try{ LIVE.mediaSrc.disconnect(); }catch(e){} }
+  LIVE.analyser = null;
+}
+
+function closeLiveAudio(){
+  stopLiveAudio();
+  if(LIVE.actx){ try{ LIVE.actx.close(); }catch(e){} LIVE.actx = null; }
+  LIVE.mediaSrc = null;
+  LIVE.fileAnalyser = null;
+}
+
+function setupFileAudio(video){
+  stopLiveAudio();
+  resetLiveAudio();
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if(!AC){
+    $("micStat").textContent = "当前浏览器不支持视频音频分析";
+    return;
+  }
+  if(!LIVE.actx) LIVE.actx = new AC();
+  if(LIVE.actx.state === "suspended") LIVE.actx.resume();
+
+  if(!LIVE.mediaSrc){
+    LIVE.mediaSrc = LIVE.actx.createMediaElementSource(video);
+    const an = LIVE.actx.createAnalyser();
+    an.fftSize = 2048;
+    an.smoothingTimeConstant = 0;
+    LIVE.mediaSrc.connect(an);
+    an.connect(LIVE.actx.destination);
+    LIVE.fileAnalyser = an;
+  }
+  LIVE.analyser = LIVE.fileAnalyser;
+  LIVE.buf = new Float32Array(LIVE.analyser.fftSize);
+
+  $("micStat").innerHTML = "";
+  const b = document.createElement("b"); b.textContent = "视频音频分析中";
+  $("micStat").appendChild(document.createTextNode("状态："));
+  $("micStat").appendChild(b);
+  $("micStat").appendChild(document.createTextNode(" · 音频仅在本机分析，不上传不录制"));
+  micLoop();
+}
+
+function stopMic(){
+  closeLiveAudio();
+  $("micBtn").textContent = "开启麦克风";
+  $("micBtn").className = "btn";
+  $("micStat").textContent = "已停止 · 本次会话最高峰值 " + LIVE.max.toFixed(1) + "dBTP、超限 " + LIVE.over + " 次";
+  $("micFill").style.width = "0%";
+  $("micAlarm").classList.remove("show");
+}
+
+/* ============================================================
+   SECTION: live-video
+   ============================================================ */
+const CAM = {stream:null, raf:null, on:false, grid:false, tctx:null, mode:null, fileUrl:null, fileName:"", samples:[], prevGrey:null, lastSample:null, refreshTimer:null};
+
+function cctFromRatio(ratio){
+  // 经验映射：R/B 通道均值比 → 近似色温（教学演示估算，非色度计测量）
+  if(ratio >= 1.42) return 3200;
+  if(ratio >= 1.26) return 4000;
+  if(ratio >= 1.13) return 5000;
+  if(ratio >= 1.04) return 5600;
+  if(ratio >= 0.96) return 6500;
+  if(ratio >= 0.88) return 7500;
+  if(ratio >= 0.78) return 8800;
+  return 10000;
+}
+
+function camLoop(){
+  if(!CAM.on) return;
+  const v = $("vid");
+  if(v.readyState >= 2 && v.videoWidth){
+    const cw = 160, chh = Math.max(1, Math.round(160 * v.videoHeight / v.videoWidth));
+    if(!$("cvProc").width){ $("cvProc").width = cw; $("cvProc").height = chh; }
+    const c = $("cvProc");
+    if(c.width !== cw){ c.width = cw; c.height = chh; }
+    const cx = c.getContext("2d", {willReadFrequently:true});
+    cx.drawImage(v, 0, 0, cw, chh);
+    let data;
+    try { data = cx.getImageData(0,0,cw,chh).data; } catch(e){ data = null; }
+    if(data) analyzeFrame(data, cw, chh, v.currentTime);
+  }
+  CAM.raf = requestAnimationFrame(camLoop);
+}
+
+function analyzeFrame(d, w, h, t){
+  let sumL=0, sumR=0, sumB=0, sumG=0, n=0, clip=0, crush=0;
+  let edgeSum=0, edgeN=0, motionDiff=0;
+  // 3x3 区块边缘密度 → 视觉重心
+  const blk = new Array(9).fill(0);
+  const blkN = new Array(9).fill(0);
+  const grey = new Float32Array(w*h);
+
+  for(let y=0;y<h;y++){
+    for(let x=0;x<w;x++){
+      const i = (y*w+x)*4;
+      const r=d[i], g=d[i+1], b=d[i+2];
+      const L = 0.2126*r + 0.7152*g + 0.0722*b;
+      grey[y*w+x] = L;
+      sumL+=L; sumR+=r; sumG+=g; sumB+=b; n++;
+      if(L >= 248) clip++;
+      if(L <= 8) crush++;
+    }
+  }
+  // 梯度（边缘密度）
+  for(let y=1;y<h-1;y++){
+    for(let x=1;x<w-1;x++){
+      const gx = grey[y*w+x+1] - grey[y*w+x-1];
+      const gy = grey[(y+1)*w+x] - grey[(y-1)*w+x];
+      const mag = Math.sqrt(gx*gx+gy*gy);
+      edgeSum += mag; edgeN++;
+      const bi = Math.min(2,Math.floor(x/w*3)) + Math.min(2,Math.floor(y/h*3))*3;
+      blk[bi] += mag; blkN[bi]++;
+    }
+  }
+  const avgL = sumL/n;
+  const ire = clamp(avgL/255*100, 0, 100);
+  const clipP = clip/n*100, crushP = crush/n*100;
+  const rMean = sumR/n, bMean = sumB/n;
+  const ratio = bMean > 0 ? rMean/bMean : 1;
+  const cct = cctFromRatio(ratio);
+  const avgEdge = edgeN ? edgeSum/edgeN : 0;
+  if(CAM.prevGrey && CAM.prevGrey.length === grey.length){
+    let diff=0;
+    for(let i=0;i<grey.length;i++) diff += Math.abs(grey[i]-CAM.prevGrey[i]);
+    motionDiff = diff/grey.length;
+  }
+  CAM.prevGrey = grey.slice();
+
+  // 视觉重心
+  let tw=0, cxS=0, cyS=0;
+  for(let by=0;by<3;by++){
+    for(let bx=0;bx<3;bx++){
+      const bi = bx+by*3;
+      const dens = blkN[bi] ? blk[bi]/blkN[bi] : 0;
+      tw += dens;
+      cxS += dens*(bx+0.5)/3;
+      cyS += dens*(by+0.5)/3;
+    }
+  }
+  let compTxt = "计算中";
+  if(tw > 0.001){
+    const px = cxS/tw, py = cyS/tw;
+    const thirds = [1/6, 1/2, 5/6];
+    let best = 9;
+    thirds.forEach(function(tx){ thirds.forEach(function(ty){
+      const dd = Math.sqrt((px-tx)*(px-tx)+(py-ty)*(py-ty));
+      if(dd < best) best = dd;
+    });});
+    if(best < 0.10) compTxt = "贴近三分线交点 · 优";
+    else if(best < 0.20) compTxt = "接近三分法 · 良";
+    else if(Math.abs(px-0.5)<0.09 && Math.abs(py-0.5)<0.09) compTxt = "居中构图 · 可用";
+    else compTxt = "偏离视觉支点 · 待调";
+  }
+  const compGood = compTxt.indexOf("优") >= 0 || compTxt.indexOf("良") >= 0;
+  const sample = {
+    t: t || 0, ire: ire, clipP: clipP, crushP: crushP, cct: cct,
+    comp: compGood, edge: avgEdge, motion: motionDiff,
+    expoOk: ire >= 35 && ire <= 75
+  };
+  CAM.lastSample = sample;
+  if(!CAM.samples.length || sample.t - CAM.samples[CAM.samples.length - 1].t >= 0.4) CAM.samples.push(sample);
+  if(CAM.samples.length > 300) CAM.samples.shift();
+
+  $("lvExp").textContent = ire.toFixed(1) + " IRE";
+  $("lvExp").style.color = (ire < 40 || ire > 80) ? "#fcd34d" : "#5ee8b0";
+  $("lvClip").textContent = clipP.toFixed(2) + " %";
+  $("lvClip").style.color = clipP > 2 ? "#fca5a5" : "#dbe4f3";
+  $("lvCrush").textContent = crushP.toFixed(2) + " %";
+  $("lvCrush").style.color = crushP > 8 ? "#fca5a5" : "#dbe4f3";
+  $("lvCct").textContent = cct + " K";
+  $("lvCct").style.color = Math.abs(cct-6500) > 900 ? "#fcd34d" : "#5ee8b0";
+
+  let wbTxt, wbCol;
+  if(cct < 5600){ wbTxt = "偏暖（钨丝灯倾向）"; wbCol = "#fdba74"; }
+  else if(cct > 7400){ wbTxt = "偏冷（天光/阴影倾向）"; wbCol = "#7dd3fc"; }
+  else { wbTxt = "接近 D65 标准"; wbCol = "#5ee8b0"; }
+  const wbEl = $("lvWb");
+  wbEl.textContent = "";
+  const sp = el("span","tag", wbTxt);
+  sp.style.cssText = "background:rgba(255,255,255,.06);color:"+wbCol+";border:1px solid rgba(120,160,220,.2)";
+  wbEl.appendChild(sp);
+
+  $("lvComp").textContent = compTxt;
+  $("lvComp").style.color = compTxt.indexOf("优")>=0 || compTxt.indexOf("良")>=0 ? "#5ee8b0" : "#fcd34d";
+
+  const hud = $("hud");
+  hud.textContent = "";
+  [["EXP " + ire.toFixed(0) + " IRE", (ire<40||ire>80) ? "#fcd34d" : "#67e8f9"],
+   ["CLIP " + clipP.toFixed(1) + "%", clipP>2 ? "#fca5a5" : "#67e8f9"],
+   ["CCT ~" + cct + "K", Math.abs(cct-6500)>900 ? "#fcd34d" : "#67e8f9"]
+  ].forEach(function(p){
+    const s = el("span");
+    s.textContent = p[0];
+    s.style.color = p[1];
+    hud.appendChild(s);
+  });
+}
+
+function clearVideoFile(){
+  stopLiveAudio();
+  resetLiveAudio();
+  CAM.samples = [];
+  CAM.prevGrey = null;
+  CAM.lastSample = null;
+  if(CAM.refreshTimer) clearTimeout(CAM.refreshTimer);
+  CAM.refreshTimer = null;
+  if(CAM.fileUrl){ URL.revokeObjectURL(CAM.fileUrl); CAM.fileUrl = null; }
+  CAM.fileName = "";
+  const v = $("vid");
+  v.src = "";
+  v.controls = false;
+  v.classList.remove("controls-on");
+  $("videoName").classList.add("hidden");
+  $("videoName").textContent = "";
+  $("micStat").textContent = "未上传视频";
+}
+
+function stopCameraStream(){
+  if(CAM.stream){ CAM.stream.getTracks().forEach(function(t){ t.stop(); }); CAM.stream = null; }
+  $("vid").srcObject = null;
+}
+
+function resetCamButton(){
+  $("camEmpty").classList.remove("hidden");
+  $("camBtn").textContent = "开启摄像头";
+  $("camBtn").className = "btn";
+  $("camBtn").style.background = "linear-gradient(135deg,#fb923c,#f97316)";
+  $("camStat").textContent = "未上传视频";
+}
+
+function startCam(){
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+    $("camStat").textContent = "当前浏览器不支持摄像头采集";
+    return;
+  }
+  stopCameraStream();
+  clearVideoFile();
+  $("camBtn").disabled = true;
+  $("camStat").textContent = "正在请求摄像头权限…";
+  navigator.mediaDevices.getUserMedia({video:{width:{ideal:1280}, height:{ideal:720}}, audio:false})
+  .then(function(stream){
+    CAM.mode = "camera";
+    CAM.stream = stream;
+    const v = $("vid");
+    v.srcObject = stream;
+    v.muted = true;
+    v.controls = false;
+    v.classList.remove("controls-on");
+    v.play().catch(function(){});
+    CAM.on = true;
+    $("camEmpty").classList.add("hidden");
+    $("camBtn").textContent = "停止摄像头";
+    $("camBtn").disabled = false;
+    $("camBtn").className = "btn dg";
+    $("camStat").innerHTML = "";
+    const b = document.createElement("b"); b.textContent = "分析中";
+    $("camStat").appendChild(document.createTextNode("状态："));
+    $("camStat").appendChild(b);
+    $("camStat").appendChild(document.createTextNode(" · 画面仅在本机逐帧计算，不上传不保存"));
+    camLoop();
+  })
+  .catch(function(err){
+    $("camBtn").disabled = false;
+    resetCamButton();
+    $("camStat").textContent = "摄像头开启失败：" + (err && err.name ? err.name : "未知错误") + "（请检查浏览器权限设置）";
+  });
+}
+
+function loadVideoFile(file){
+  if(!file) return;
+  if(CAM.raf) cancelAnimationFrame(CAM.raf);
+  CAM.raf = null;
+  stopCameraStream();
+  clearVideoFile();
+
+  CAM.mode = "file";
+  CAM.fileName = file.name;
+  CAM.fileUrl = URL.createObjectURL(file);
+  const v = $("vid");
+  v.srcObject = null;
+  v.src = CAM.fileUrl;
+  v.loop = true;
+  v.controls = true;
+  v.muted = false;
+  v.classList.add("controls-on");
+
+  $("videoName").classList.remove("hidden");
+  $("videoName").textContent = file.name;
+  setupFileAudio(v);
+  v.onloadedmetadata = refreshVideoAnalysis;
+  v.ontimeupdate = function(){
+    if(CAM.refreshTimer) return;
+    CAM.refreshTimer = setTimeout(function(){
+      CAM.refreshTimer = null;
+      refreshVideoAnalysis();
+    }, 1200);
+  };
+  v.play().catch(function(){});
+  if(CAM.refreshTimer) clearTimeout(CAM.refreshTimer);
+  CAM.refreshTimer = setTimeout(refreshVideoAnalysis, 600);
+
+  CAM.on = true;
+  $("camEmpty").classList.add("hidden");
+  $("camBtn").textContent = "停止视频";
+  $("camBtn").className = "btn dg";
+  $("camBtn").style.background = "";
+  $("camStat").innerHTML = "";
+  const b = document.createElement("b"); b.textContent = "视频分析中";
+  $("camStat").appendChild(document.createTextNode("状态："));
+  $("camStat").appendChild(b);
+  $("camStat").appendChild(document.createTextNode(" · 画面仅在本机逐帧计算，不上传不保存"));
+  camLoop();
+}
+
+function stopCam(keepFile){
+  CAM.on = false;
+  CAM.mode = null;
+  if(CAM.raf) cancelAnimationFrame(CAM.raf);
+  CAM.raf = null;
+  stopCameraStream();
+  if(!keepFile) clearVideoFile();
+  resetCamButton();
+}
+
+/* ============================================================
+   SECTION: init
+   ============================================================ */
+function initWorkSel(){
+  const sel = $("workSel");
+  sel.textContent = "";
+  WORKS.forEach(function(w){
+    const o = document.createElement("option");
+    o.value = w.id;
+    o.textContent = w.name + "（" + w.group + "）";
+    sel.appendChild(o);
+  });
+  sel.value = STATE.work.id;
+  sel.addEventListener("change", function(){
+    const f = WORKS.filter(function(x){ return x.id === sel.value; })[0];
+    if(f){ STATE.work = f; STATE.shot = 0; renderAll(); }
+  });
+}
+
+function initSrcSw(){
+  const sw = $("srcSw");
+  Array.prototype.forEach.call(sw.children, function(b){
+    b.addEventListener("click", function(){
+      if(STATE.src === b.dataset.src) return;
+      STATE.src = b.dataset.src;
+      Array.prototype.forEach.call(sw.children, function(x){ x.classList.remove("on"); });
+      b.classList.add("on");
+      const isLive = STATE.src === "video";
+      $("s-live").classList.toggle("hidden", !isLive);
+      $("workSel").disabled = isLive;
+      ["s-overview","s-curve","s-timeline","s-diag","s-trans","s-sz","s-flow"].forEach(function(id){
+        $(id).classList.remove("hidden");
+      });
+      if(isLive){
+        refreshVideoAnalysis();
+        setTimeout(drawLive, 60);
+        location.hash = "";
+        window.scrollTo({top:0, behavior:"smooth"});
+      } else {
+        stopMic(); stopCam();
+        renderAll();
+      }
+      updateNav();
+    });
+  });
+}
+
+function updateNav(){
+  Array.prototype.forEach.call($("nav").children, function(a){
+    a.style.display = "";
+  });
+}
+
+function initNav(){
+  const links = $("nav").querySelectorAll("a");
+  links.forEach(function(a){
+    a.addEventListener("click", function(e){
+      const id = a.getAttribute("href").slice(1);
+      const t = $(id);
+      if(!t) return;
+      e.preventDefault();
+      t.scrollIntoView({behavior:"smooth", block:"start"});
+    });
+  });
+  const secs = ["s-overview","s-curve","s-timeline","s-diag","s-trans","s-sz","s-flow"];
+  window.addEventListener("scroll", function(){
+    let cur = secs[0];
+    secs.forEach(function(id){
+      const n = $(id);
+      if(n && !n.classList.contains("hidden") && n.getBoundingClientRect().top <= 150) cur = id;
+    });
+    links.forEach(function(a){ a.classList.toggle("on", a.getAttribute("href") === "#"+cur); });
+  }, {passive:true});
+}
+
+function initLive(){
+  $("micBtn").addEventListener("click", function(){ LIVE.raf ? stopMic() : startMic(); });
+  $("camBtn").addEventListener("click", function(){ CAM.on ? stopCam(false) : startCam(); });
+  $("uploadBtn").addEventListener("click", function(){ $("videoFile").click(); });
+  $("videoFile").addEventListener("change", function(e){
+    loadVideoFile(e.target.files && e.target.files[0]);
+    e.target.value = "";
+  });
+  $("gridBtn").addEventListener("click", function(){
+    CAM.grid = !CAM.grid;
+    $("grid3").classList.toggle("on", CAM.grid);
+    $("gridBtn").textContent = "三分线：" + (CAM.grid ? "开" : "关");
+    $("gridBtn").className = CAM.grid ? "btn" : "btn gh";
+    if(CAM.grid) $("gridBtn").style.background = "linear-gradient(135deg,#22d3ee,#3b82f6)";
+    else $("gridBtn").style.background = "";
+  });
+  drawLive();
+}
+
+function boot(){
+  initWorkSel();
+  initSrcSw();
+  initNav();
+  renderTrans();
+  renderSit();
+  renderFlow();
+  renderAll();
+  initLive();
+}
+
+if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
+else boot();
+</script>
+</body>
+</html>
