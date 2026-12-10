@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>华农周边纪实观察 · 360 前期预演</title>
+<script src="https://fastly.jsdelivr.net/npm/aframe@1.5.0/dist/aframe-master.min.js"></script>
+<style>
+  :root{
+    --ink:#061018;
+    --line:rgba(148,184,214,.28);
+    --orange:#f7a23b;
+    --blue:#5ec8f2;
+    --text:#eef6ff;
+    --muted:#9bb2c8;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;overflow:hidden;background:var(--ink);color:var(--text);
+    font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-serif}
+  #stage{position:fixed;inset:0;z-index:0}
+  #stage > a-scene{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;display:block}
+
+  .topbar{position:fixed;top:0;left:0;right:0;z-index:20;display:flex;align-items:flex-start;justify-content:space-between;
+    gap:16px;padding:18px 22px;pointer-events:none;
+    background:linear-gradient(180deg,rgba(3,9,16,.88),rgba(3,9,16,0))}
+  .brand{max-width:820px;pointer-events:auto}
+  .eyebrow{margin:0 0 6px;font-size:11px;letter-spacing:.18em;color:var(--orange)}
+  h1{margin:0;font-size:clamp(20px,3.2vw,32px);line-height:1.16;letter-spacing:.02em}
+  .sub{margin:7px 0 0;font-size:13px;line-height:1.6;color:var(--muted)}
+  .badge{display:inline-flex;align-items:center;gap:8px;margin-top:10px;padding:6px 10px;border:1px solid var(--line);
+    border-radius:999px;background:rgba(4,12,22,.74);font-size:11px;color:#cfe3f6}
+  .badge i{display:block;width:7px;height:7px;border-radius:50%;background:var(--orange);
+    box-shadow:0 0 0 5px rgba(247,162,59,.14)}
+  .actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;pointer-events:auto}
+  button,.btn{font:inherit;color:var(--text);border:1px solid var(--line);background:rgba(7,17,29,.78);
+    border-radius:10px;padding:9px 13px;cursor:pointer;transition:.18s ease;backdrop-filter:blur(8px)}
+  button:hover,.btn:hover{border-color:rgba(247,162,59,.68);transform:translateY(-1px)}
+  button.primary{background:linear-gradient(135deg,#f7a23b,#e87622);border-color:transparent;color:#101820;font-weight:800}
+  button.ghost{color:#cfe3f6}
+  button:disabled{opacity:.45;cursor:not-allowed;transform:none}
+
+  /* 场景切换 + 任务点坞 */
+  .dock{position:fixed;right:22px;bottom:76px;z-index:20;display:flex;flex-direction:column;gap:8px;width:212px}
+  .dock .label{font-size:11px;letter-spacing:.12em;color:var(--muted);padding-left:4px}
+  .scene-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+  .scene-tabs button{text-align:center;padding:9px 4px;font-size:12px;border-radius:10px}
+  .scene-tabs button.active{background:linear-gradient(135deg,#f7a23b,#e87622);color:#101820;border-color:transparent;font-weight:700}
+  .dock button.spot{text-align:left;padding:10px 12px}
+  .dock button.spot b{color:var(--orange);font-weight:800;margin-right:6px}
+  .scene-tabs button.active b{color:#101820}
+
+  .panel{position:fixed;z-index:30;right:22px;top:99px;width:min(440px,calc(100vw - 44px));
+    background:rgba(7,16,29,.92);border:1px solid var(--line);border-radius:16px;
+    box-shadow:0 24px 70px rgba(0,0,0,.5);backdrop-filter:blur(16px);
+    padding:18px 18px 16px;transform:translateY(10px);opacity:0;pointer-events:none;transition:.2s ease;overflow:auto;max-height:calc(100vh - 130px)}
+  .panel.show{transform:translateY(0);opacity:1;pointer-events:auto}
+  .panel .kicker{margin:0 0 6px;font-size:11px;letter-spacing:.16em;color:var(--orange)}
+  .panel h2{margin:0 0 9px;font-size:19px;line-height:1.32}
+  .panel p{margin:0 0 10px;font-size:13px;line-height:1.75;color:#cfdeec}
+  .panel .meta{display:grid;gap:8px;margin:12px 0 14px}
+  .panel .meta div{border-left:2px solid rgba(94,200,242,.55);padding-left:10px;font-size:12px;line-height:1.65;color:#a9c2d8}
+  .panel .meta b{color:#fff;font-weight:600}
+  .panel .close{position:absolute;right:10px;top:8px;border:0;background:transparent;color:#9bb2c8;
+    font-size:20px;line-height:1;padding:8px;cursor:pointer}
+  .panel .foot{display:flex;gap:8px;flex-wrap:wrap}
+  .note-box{margin-top:12px;border-top:1px dashed var(--line);padding-top:12px}
+  .note-box label{display:block;font-size:11px;letter-spacing:.12em;color:var(--muted);margin-bottom:6px}
+  .note-box textarea{width:100%;min-height:74px;background:rgba(4,12,22,.7);border:1px solid var(--line);border-radius:10px;
+    color:#eef6ff;font:inherit;font-size:12px;line-height:1.7;padding:10px;resize:vertical}
+  .note-box textarea:focus{outline:none;border-color:rgba(247,162,59,.6)}
+
+  .hint{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:20;display:flex;gap:14px;align-items:center;
+    padding:9px 14px;border:1px solid var(--line);border-radius:999px;background:rgba(5,14,24,.7);
+    backdrop-filter:blur(10px);font-size:12px;color:#b9cee2;white-space:nowrap;pointer-events:none}
+  .hint span{display:inline-flex;align-items:center;gap:6px}
+  .dot{width:6px;height:6px;border-radius:50%;background:var(--blue)}
+  .toast{position:fixed;left:50%;bottom:78px;transform:translateX(-50%) translateY(10px);z-index:35;
+    padding:9px 14px;border-radius:999px;background:rgba(5,14,24,.92);border:1px solid var(--line);
+    font-size:12px;color:#dbeaf7;opacity:0;transition:.2s ease;pointer-events:none;white-space:nowrap;max-width:calc(100vw - 32px);text-align:center}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  .intro{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;padding:24px;
+    background:radial-gradient(circle at 50% 34%,#112638 0%,#081521 46%,#030910 100%);transition:opacity .35s ease,visibility .35s ease}
+  .intro.hide{opacity:0;visibility:hidden}
+  .intro-card{width:min(760px,100%);border:1px solid var(--line);border-radius:22px;
+    background:rgba(6,15,27,.9);box-shadow:0 30px 100px rgba(0,0,0,.55);padding:30px 32px;max-height:calc(100vh - 48px);overflow:auto}
+  .intro-card h2{font-size:clamp(26px,4vw,40px);line-height:1.16;margin:0 0 12px}
+  .intro-card p{font-size:14px;line-height:1.8;color:#b9cee2;margin:0 0 16px}
+  .intro-card .rule{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:18px 0 22px}
+  .intro-card .rule div{border:1px solid var(--line);border-radius:12px;padding:12px;background:rgba(8,21,35,.6)}
+  .intro-card .rule b{display:block;font-size:12px;color:var(--orange);margin-bottom:5px}
+  .intro-card .rule span{font-size:12px;color:#b9cee2;line-height:1.55}
+  .intro-card .note{font-size:12px;color:#8fa9c1;line-height:1.65;border-top:1px dashed var(--line);padding-top:12px;margin-top:18px}
+  .intro-card .foot{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+
+  .loader{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;
+    background:#071018;color:#b9cee2;font-size:13px;letter-spacing:.06em;transition:opacity .4s ease}
+  .loader.hide{opacity:0;pointer-events:none}
+  .loader .ring{width:34px;height:34px;border-radius:50%;border:2px solid rgba(247,162,59,.18);
+    border-top-color:var(--orange);animation:spin 1s linear infinite;margin-right:12px}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  input[type=file]{display:none}
+
+  @media (max-width:720px){
+    .topbar{padding:14px;flex-direction:column;gap:10px}
+    .brand h1{font-size:22px}
+    .sub{display:none}
+    .actions{display:grid;grid-template-columns:repeat(2,1fr);gap:7px;width:100%}
+    .actions button{display:flex;align-items:center;justify-content:center;padding:8px 4px;font-size:12px}
+    .dock{left:14px;right:14px;bottom:64px;width:auto;gap:7px}
+    .dock .label{display:none}
+    .panel{left:14px;right:14px;top:auto;bottom:14px;width:auto;max-height:54vh}
+    .hint{bottom:12px;font-size:11px;gap:8px;padding:7px 10px;max-width:calc(100vw - 24px);white-space:normal;text-align:center}
+    .toast{bottom:132px;font-size:11px;white-space:normal}
+    .intro{align-items:flex-start;padding:12px;overflow:auto}
+    .intro-card{padding:22px 20px;border-radius:18px;max-height:calc(100vh - 24px)}
+    .intro-card .rule{grid-template-columns:1fr;gap:8px}
+  }
+</style>
+</head>
+<body>
+
+<div class="loader" id="loader"><div class="ring"></div><span>正在加载观察场景</span></div>
+
+<div class="topbar">
+  <div class="brand">
+    <p class="eyebrow">纪录片前期观察 · 华农（天河五山）周边三场景 · 360 预演</p>
+    <h1 id="sceneTitle">五山街市 · 生鲜档口</h1>
+    <p class="sub" id="sceneSub">先环视空间，再决定拍谁、录什么、为什么拍；可上传自己拍的照片替换示意场景。</p>
+    <div class="badge"><i></i><span id="badgeText">程序生成示意场景 · 非实景全景 · 不冒充数字孪生</span></div>
+  </div>
+  <div class="actions">
+    <button class="ghost" id="resetBtn">回到起点</button>
+    <button class="ghost" id="uploadBtn">上传照片</button>
+    <button class="ghost" id="regenBtn">生成示意图</button>
+    <button class="primary" id="vrBtn">进入 VR</button>
+  </div>
+</div>
+
+<input type="file" id="fileInput" accept="image/*">
+
+<div class="dock" aria-label="场景与任务点">
+  <div class="label">场景切换</div>
+  <div class="scene-tabs" id="sceneTabs"></div>
+  <div class="label" style="margin-top:4px">场景任务点</div>
+  <div id="spotList"></div>
+</div>
+
+<div class="panel" id="panel" role="dialog" aria-live="polite">
+  <button class="close" id="closeBtn" aria-label="关闭">×</button>
+  <p class="kicker" id="cardKicker">观察任务</p>
+  <h2 id="cardTitle">观察点</h2>
+  <p id="cardBody"></p>
+  <div class="meta">
+    <div><b>画面核心：</b><span id="cardPicture"></span></div>
+    <div><b>声音核心：</b><span id="cardSound"></span></div>
+    <div><b>现场判断：</b><span id="cardEthics"></span></div>
+    <div><b>现场产出：</b><span id="cardDeliver"></span></div>
+  </div>
+  <div class="note-box">
+    <label>我的观察笔记（自动保存在本机浏览器）</label>
+    <textarea id="noteArea" placeholder="记下人物、动作、声音、光线、疑问与待补拍镜头……"></textarea>
+  </div>
+  <div class="foot" style="margin-top:12px">
+    <button class="ghost" id="prevBtn">上一个</button>
+    <button class="ghost" id="nextBtn">下一个</button>
+  </div>
+</div>
+
+<div class="hint">
+  <span><i class="dot"></i>点光点：镜头转向该点</span>
+  <span><i class="dot"></i>再点任务卡看判断</span>
+  <span><i class="dot"></i>可上传实拍照片替换示意场景</span>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="intro" id="intro">
+  <div class="intro-card">
+    <p class="eyebrow" style="margin-bottom:10px">纪录片前期观察 · 课前/踩点预演版</p>
+    <h2>先进入现场，<br>再决定镜头。</h2>
+    <p>这是为纪录片前期踩点与选题观察搭的交互预演：围绕华南农业大学（天河五山）周边的<b style="color:#fff">菜市场、公园相亲角、地铁站</b>三个典型公共空间。你要做的不是“看完”，而是完成四个判断：拍谁、在哪拍、录什么、为什么。每个场景都可以用自己拍摄的照片替换示意背景。</p>
+    <div class="rule">
+      <div><b>01 空间判断</b><span>先找通道与交汇点：摊位、资料牌、闸机，哪里是人流动线与停留点。</span></div>
+      <div><b>02 人物判断</b><span>谁在赶路、谁在停留、谁在等人；观察关系，不要只拍后脑勺。</span></div>
+      <div><b>03 伦理判断</b><span>不堵通道、不怼脸、先说明身份与用途；被拒绝立即停止。</span></div>
+    </div>
+    <div class="foot">
+      <button class="primary" id="startBtn">开始观察</button>
+      <button class="ghost" id="introVrBtn">直接进入 VR</button>
+    </div>
+    <p class="note">说明：本页背景为程序生成的示意场景（也可替换为你上传的实拍照片），用于课前空间预演；它不是实景全景、不是数字孪生，不能作为“现场已建成”的佐证。正式拍摄须以场域许可、现场实拍与当事人同意为准。观察笔记仅保存在本机浏览器，不上传服务器。</p>
+  </div>
+</div>
+
+<div id="stage"></div>
+
+<script>
+(function(){
+  /* ================= 数据：三个场景与观察点 ================= */
+  const SCENES = [
+    {
+      id:'market', name:'菜市场', short:'街市',
+      title:'五山街市 · 生鲜档口',
+      sub:'先环视空间，再决定拍谁、录什么、为什么拍；可上传自己拍的照片替换示意场景。',
+      palette:{ top:['#3a2413','#1d120a'], ground:['#4a2f18','#221409'], stall:'#6b4423', accent:'#f7a23b', crowd:['#e8c39a','#c98a5e','#8a5a34'] },
+      spots:[
+        { label:'菜摊档口', yaw:12, pitch:-6,
+          kicker:'观察任务 · 档口',
+          title:'01 · 菜摊：摆放本身就是叙事',
+          body:'先别拍全景。看蔬菜怎样被码放：成捆的叶菜、叠起的瓜果、挂起的干货；摊主在哪里整理、补货、擦拭。等一次“上手整理”的动作，再决定机位。',
+          picture:'中近景拍摊位层次；用成排蔬菜做前景；避免堵住顾客挑菜的通道。',
+          sound:'叫卖、问价、塑料袋摩擦、水声、刀板切剁；先录 30 秒不带解说的环境声底。',
+          ethics:'不堵档口通道；不把镜头怼到摊主与顾客脸上；拍摄前先示意并说明课程用途。',
+          deliver:'3 个可用镜头号 + 30 秒环境声 + 1 条现场判断记录。' },
+        { label:'讨价还价', yaw:-2, pitch:16,
+          kicker:'观察任务 · 人物关系',
+          title:'02 · 询价的人：一来一回的节奏',
+          body:'价格在人与人之间流动。看顾客在哪里蹲下、翻看、询价；摊主怎样回应、称秤、找零。一来一回的停顿，往往就是最有生活质感的段落。',
+          picture:'用摊位作前景，保留两人同框；侧面机位避免正面压迫；长镜头跟住一次完整交易。',
+          sound:'报价、还价、秤砣/电子秤提示、零钱、招呼邻里的方言；录一条完整交易声音。',
+          ethics:'交易细节与价格如不愿出镜，遵从当事人意愿；不追拍正脸；未成年人不拍正脸。',
+          deliver:'1 组交易关系镜头 + 1 条环境声 + 1 页五感笔记。' },
+        { label:'水产肉档', yaw:58, pitch:-8,
+          kicker:'观察任务 · 气味与质感',
+          title:'03 · 湿档：水、光与动作',
+          body:'水产、肉档是菜场里反光最强、动作最利落的区域。看地面的水、吊灯的反光、摊主持刀或捞鱼的手势；这里的节奏比干菜摊更快。',
+          picture:'低机位利用地面反光；固定中景拍重复动作；注意防滑与避让，不靠近操作台。',
+          sound:'水声、拍打案板、冰柜嗡鸣、叫卖回声；录下动作与声音的对应关系。',
+          ethics:'不进入档口操作区；不弄脏摊位；涉及屠宰画面需判断选题必要性与观感边界。',
+          deliver:'1 个湿档空镜 + 1 条动作观察 + 1 次替代机位方案。' },
+        { label:'收市通道', yaw:-92, pitch:0,
+          kicker:'观察任务 · 空间',
+          title:'04 · 通道与收市：人流从哪里散去',
+          body:'转过身看通道和出口。菜场的动线在收市时最明显：进货的车、拎菜的老人、搬运的纸箱。哪里是人让人的交汇点，哪里就是安全又出画面的机位。',
+          picture:'用通道引导线做纵深；逆光拍拎菜人影；等一次让路或一次停顿。',
+          sound:'推车滚轮、折叠凳、塑料袋、远处街巷声；录一段从档口到出口的连续声音。',
+          ethics:'不堵通道与消防出口；不跟拍追拍；商业招牌只作环境，不做广告特写。',
+          deliver:'1 组通道空镜 + 1 条现场判断记录 + 1 页五感笔记。' }
+      ]
+    },
+    {
+      id:'match', name:'相亲角', short:'相亲角',
+      title:'天河公园 · 相亲资料角',
+      sub:'先观察资料牌、长辈与驻足的人，再判断镜头距离与拍摄边界；可上传实拍照片替换示意场景。',
+      palette:{ top:['#1f3a24','#101f13'], ground:['#3d5a34','#1c2b1a'], stall:'#d9c9a3', accent:'#f7a23b', crowd:['#e6d3b3','#b98d6a','#6e7f56'] },
+      spots:[
+        { label:'资料牌/伞', yaw:14, pitch:-4,
+          kicker:'观察任务 · 物件',
+          title:'01 · 资料牌：被摊开的简历',
+          body:'先看物件：写着年龄、身高、学历、收入、住房的纸张，贴在伞面、挂在绳上、压在石块下。排版与摆放方式本身就是态度。先读牌，再看人。',
+          picture:'俯拍与平视结合拍资料细节；注意遮挡个人敏感信息；用牌面做前景带入人物。',
+          sound:'翻纸、塑料膜摩擦、低声交谈、公园鸟鸣与散步背景音乐；先录一段环境声底。',
+          ethics:'个人信息（姓名、电话、单位）不入镜；拍摄前与在场长辈沟通，不愿出镜即避让。',
+          deliver:'3 个物件镜头号 + 30 秒环境声 + 1 条信息呈现方式记录。' },
+        { label:'代相亲长辈', yaw:-6, pitch:14,
+          kicker:'观察任务 · 人物',
+          title:'02 · 代子女来的父母：谁在替谁决定',
+          body:'相亲角里活跃的常常是父母。看他们怎样比较牌子、搭话、交换情况、独自等候。留意他们的语气、停顿与反复打量——这背后是代际之间的期待与压力。',
+          picture:'中景保留人物与牌面关系；侧机位不压迫；长镜头观察一次搭话的起承转合。',
+          sound:'压低的交谈、报条件、叹气、电话联系子女；录一条“介绍—比较—回应”的声音链。',
+          ethics:'不追问隐私与家庭矛盾；不记录可识别的身份信息；被拒绝立即停拍并收起设备。',
+          deliver:'1 组人物观察 + 1 条关系判断 + 1 次被拒绝后的替代方案。' },
+        { label:'驻足比较的人', yaw:56, pitch:-8,
+          kicker:'观察任务 · 行为',
+          title:'03 · 驻足者：停下来的那几秒',
+          body:'路过的人会在某张牌子前突然停下：凑近看、念出声、掏出手机对照。这个“驻足”是选题里最值得捕捉的瞬间——它暴露了人们在意什么条件。',
+          picture:'长焦压缩人群与牌面；等待驻足动作；避免连续跟随造成困扰。',
+          sound:'脚步放慢、念牌、手机打字、小声商量；录下“走过—停下—离开”的声音变化。',
+          ethics:'不围拍、不尾随；手机拍摄他人资料需谨慎；不把路人拍成“被围观对象”。',
+          deliver:'1 个驻足镜头 + 1 条行为观察 + 1 页五感笔记。' },
+        { label:'公园背景', yaw:-88, pitch:2,
+          kicker:'观察任务 · 空间关系',
+          title:'04 · 公园底色：生活与择偶并置',
+          body:'转过身看公园本身：晨练、带娃、散步、打太极的人和相亲角只隔着一条路。把两种生活状态放进同一画面，能说明这个空间的公共性与张力。',
+          picture:'用树影/步道做分隔层；广角交代并置关系；等一个跨区域穿行的人。',
+          sound:'音乐队、孩童、鸟鸣、脚步与相亲角人声的层次叠合；录一段空间混响。',
+          ethics:'晨练与孩童区域注意监护人意愿；不进入私人聚集圈子；环境声避开可辨识对话。',
+          deliver:'1 组并置空镜 + 1 条空间判断记录 + 1 页五感笔记。' }
+      ]
+    },
+    {
+      id:'metro', name:'地铁站', short:'地铁站',
+      title:'五山站 · 站台与闸机',
+      sub:'先找动线：入闸、站台、扶梯、出口；观察人流节奏与停留点，再决定机位；可上传实拍照片替换示意场景。',
+      palette:{ top:['#1c2a38','#0d1620'], ground:['#2c3d4d','#141f28'], stall:'#4a6478', accent:'#5ec8f2', crowd:['#d7e3ec','#93a9bb','#5e7689'] },
+      spots:[
+        { label:'入闸口', yaw:10, pitch:-6,
+          kicker:'观察任务 · 闸机',
+          title:'01 · 闸机口：队伍怎样拐弯',
+          body:'先别拍全景。看闸机前的队伍在哪里拐弯：是导视、黄线还是工作人员手势在决定方向？等一次“停顿—刷卡—通过”的节奏，再判断机位。',
+          picture:'中长焦压缩人群；用拉杆箱或背包做前景；不要站在闸机正前方堵住通道。',
+          sound:'闸机滴声、脚步、广播、安检提示；先录 30 秒不带解说的环境声底。',
+          ethics:'不拍安检屏幕；不进入工作区；不阻挡通行；拍摄前向站务示意。',
+          deliver:'3 个可用镜头号 + 30 秒环境声 + 1 条现场判断记录。' },
+        { label:'导视牌', yaw:-4, pitch:16,
+          kicker:'观察任务 · 导视',
+          title:'02 · 导视牌：方向不是背景',
+          body:'导视牌是人流的分流器。看人们在哪块牌子前停下、抬头、转身；立柱与墙面怎样把空间切成前后两层。牌面信息也是理解线路与接驳的线索。',
+          picture:'用导视牌做前景，等一个抬头看牌的人；低机位把立柱和人群压进同一画面。',
+          sound:'广播报站、脚步回声、扶梯运行；录一条“看牌—转身—走”的连续声音。',
+          ethics:'不封路拍摄；不把镜头怼到路人脸上；出现工作人员时先示意。',
+          deliver:'1 个导视关系镜头 + 1 条环境声 + 1 页五感笔记。' },
+        { label:'站台等候', yaw:58, pitch:-8,
+          kicker:'观察任务 · 人物',
+          title:'03 · 站台：谁在等车，谁在赶路',
+          body:'站台上有人低头看手机、有人张望来车、有人奔跑上车。等候与匆忙的对比最能带出通勤状态；注意车门开启前的安全距离。',
+          picture:'固定中景拍等候群像；广角保留站台纵深；用屏蔽门反光做层次。',
+          sound:'站台嗡鸣、列车进站风压、广播、脚步；录下“进站—停稳—开门”的声音层次。',
+          ethics:'不越黄线；不挡车门；不追拍奔跑者；工作人员与乘客正脸需谨慎。',
+          deliver:'1 个站台群像镜头 + 1 条人物观察 + 1 次替代机位方案。' },
+        { label:'出口接驳', yaw:-90, pitch:0,
+          kicker:'观察任务 · 出口',
+          title:'04 · 出口方向：人流在哪里加速',
+          body:'转过身看出站通道与扶梯。出口是人流加速、分流的地方：赶车的人变快，换乘的人停下，接驳的人在张望。这里连接着街道与校园方向。',
+          picture:'用通道引导线做纵深；逆光拍剪影；等一个回头或一次让路。',
+          sound:'扶梯、脚步、出口风声、接驳车流；录一段“站台到出口”的连续声音。',
+          ethics:'不堵出口与扶梯；不进入设备区；商业屏只作环境，不做广告特写。',
+          deliver:'1 组出口空镜 + 1 条现场判断记录 + 1 页五感笔记。' }
+      ]
+    }
+  ];
+
+  /* ================= 状态 ================= */
+  const state = { scene:0, current:0, photos:{}, skyIsPhoto:{} };
+  const panel = document.getElementById('panel');
+  const cardKicker=document.getElementById('cardKicker'), cardTitle=document.getElementById('cardTitle'),
+        cardBody=document.getElementById('cardBody'), cardPicture=document.getElementById('cardPicture'),
+        cardSound=document.getElementById('cardSound'), cardEthics=document.getElementById('cardEthics'),
+        cardDeliver=document.getElementById('cardDeliver'), noteArea=document.getElementById('noteArea');
+  const toast=document.getElementById('toast');
+  let lookAnimToken=0, skyEl=null, hotspots=[];
+
+  function showToast(text){
+    toast.textContent=text; toast.classList.add('show');
+    clearTimeout(showToast._t); showToast._t=setTimeout(()=>toast.classList.remove('show'),2600);
+  }
+
+  /* ================= 程序化示意全景（等距柱状 2:1） ================= */
+  function mulberry(seed){ return function(){ seed|=0; seed=seed+0x6D2B79F5|0; let t=Math.imul(seed^seed>>>15,1|seed);
+    t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+
+  function makeProceduralSky(scene){
+    const W=1024,H=512, c=document.createElement('canvas'); c.width=W; c.height=H;
+    const x=c.getContext('2d'), P=scene.palette, rnd=mulberry(scene.id.length*7919 + scene.id.charCodeAt(0)*131);
+    // 上下渐变
+    let g=x.createLinearGradient(0,0,0,H); g.addColorStop(0,P.top[0]); g.addColorStop(.55,P.top[1]);
+    g.addColorStop(.56,P.ground[0]); g.addColorStop(1,P.ground[1]); x.fillStyle=g; x.fillRect(0,0,W,H);
+    // 远景竖条（摊位/牌面/立柱）
+    const n=26;
+    for(let i=0;i<n;i++){
+      const bw=W/n, bx=i*bw, bh=90+rnd()*150;
+      x.fillStyle=P.stall; x.globalAlpha=.25+rnd()*.3;
+      x.fillRect(bx+4, H*.52-bh, bw-8, bh);
+    }
+    x.globalAlpha=1;
+    // 顶部灯带/招牌色条
+    x.fillStyle=P.accent; x.globalAlpha=.18; x.fillRect(0,18,W,10); x.globalAlpha=1;
+    // 人物圆点（头+身），分布在地面带
+    const people=14;
+    for(let i=0;i<people;i++){
+      const px=rnd()*W, py=H*.62+rnd()*.3, s=.7+rnd()*.9;
+      const col=P.crowd[Math.floor(rnd()*P.crowd.length)];
+      x.fillStyle=col; x.globalAlpha=.85;
+      x.beginPath(); x.arc(px,py-14*s,6*s,0,Math.PI*2); x.fill();
+      x.fillRect(px-7*s,py-8*s,14*s,22*s);
+      x.globalAlpha=1;
+    }
+    // 地面反光条
+    x.fillStyle='rgba(255,255,255,.05)';
+    for(let i=0;i<8;i++){ x.fillRect(rnd()*W, H*.7+rnd()*.25, 60+rnd()*120, 3); }
+    return c.toDataURL('image/jpeg',.82);
+  }
+
+  function currentSkySrc(){
+    const sc=SCENES[state.scene];
+    if(state.photos[sc.id]) return state.photos[sc.id];
+    return makeProceduralSky(sc);
+  }
+
+  /* ================= 面板 ================= */
+  function loadNote(){
+    const sc=SCENES[state.scene];
+    try{ noteArea.value = localStorage.getItem('dobs_note_'+sc.id) || ''; }catch(e){ noteArea.value=''; }
+  }
+  noteArea.addEventListener('input', ()=>{
+    const sc=SCENES[state.scene];
+    try{ localStorage.setItem('dobs_note_'+sc.id, noteArea.value); }catch(e){}
+  });
+
+  function openCard(i){
+    const sc=SCENES[state.scene];
+    state.current=Math.max(0,Math.min(sc.spots.length-1,i));
+    const s=sc.spots[state.current];
+    cardKicker.textContent=s.kicker; cardTitle.textContent=s.title; cardBody.textContent=s.body;
+    cardPicture.textContent=s.picture; cardSound.textContent=s.sound;
+    cardEthics.textContent=s.ethics; cardDeliver.textContent=s.deliver;
+    loadNote();
+    panel.classList.add('show');
+  }
+
+  function focusSpot(i, ms=720){
+    const sc=SCENES[state.scene];
+    if(i<0||i>=sc.spots.length) return;
+    const el=document.querySelector('[data-index="'+i+'"]');
+    const head=document.getElementById('head');
+    const lc=head&&head.components['look-controls'];
+    if(!el||!el.components.hotspot||!lc||!lc.yawObject||!lc.pitchObject) return;
+    const THREE=AFRAME.THREE, hs=el.components.hotspot.data;
+    const targetYaw=-THREE.MathUtils.degToRad(hs.yaw);
+    const targetPitch=THREE.MathUtils.degToRad(hs.pitch);
+    const startYaw=lc.yawObject.rotation.y, startPitch=lc.pitchObject.rotation.x;
+    let delta=targetYaw-startYaw;
+    while(delta>Math.PI)delta-=Math.PI*2; while(delta<-Math.PI)delta+=Math.PI*2;
+    const token=++lookAnimToken, t0=performance.now();
+    function ease(t){ return t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2; }
+    function step(now){
+      if(token!==lookAnimToken) return;
+      const p=Math.min(1,(now-t0)/ms), e=ease(p);
+      lc.yawObject.rotation.y=startYaw+delta*e;
+      lc.pitchObject.rotation.x=startPitch+(targetPitch-startPitch)*e;
+      if(p<1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  }
+
+  /* ================= 场景/坞渲染 ================= */
+  const sceneTabs=document.getElementById('sceneTabs');
+  const spotList=document.getElementById('spotList');
+
+  function renderDock(){
+    sceneTabs.innerHTML='';
+    SCENES.forEach((sc,idx)=>{
+      const b=document.createElement('button');
+      b.innerHTML='<span>'+sc.short+'</span>';
+      if(idx===state.scene) b.classList.add('active');
+      b.addEventListener('click',()=>switchScene(idx));
+      sceneTabs.appendChild(b);
+    });
+    spotList.innerHTML='';
+    const sc=SCENES[state.scene];
+    sc.spots.forEach((s,i)=>{
+      const b=document.createElement('button');
+      b.className='spot';
+      b.innerHTML='<b>0'+(i+1)+'</b>'+s.label;
+      b.addEventListener('click',()=>{ focusSpot(i); openCard(i); });
+      spotList.appendChild(b);
+    });
+  }
+
+  function applySceneMeta(){
+    const sc=SCENES[state.scene];
+    document.getElementById('sceneTitle').textContent=sc.title;
+    document.getElementById('sceneSub').textContent=sc.sub;
+    document.getElementById('badgeText').textContent =
+      state.photos[sc.id] ? '已加载本机上传照片 · 仅本次会话有效' : '程序生成示意场景 · 非实景全景 · 不冒充数字孪生';
+  }
+
+  function setSky(){
+    if(!skyEl) return;
+    skyEl.setAttribute('src', currentSkySrc());
+  }
+
+  function rebuildHotspots(){
+    hotspots.forEach(h=>h.el&&h.el.parentNode&&h.el.parentNode.removeChild(h.el));
+    hotspots=[];
+    const rig=document.getElementById('cameraRig');
+    if(!rig) return;
+    const sc=SCENES[state.scene];
+    sc.spots.forEach((s,i)=>{
+      const el=document.createElement('a-entity');
+      el.setAttribute('class','clickable');
+      el.dataset.index=i;
+      el.setAttribute('hotspot','yaw: '+s.yaw+'; pitch: '+s.pitch+'; index: '+i);
+      el.setAttribute('canvas-label','text: '+s.label);
+      rig.parentNode.appendChild(el);
+      hotspots.push({el});
+    });
+  }
+
+  function switchScene(idx){
+    state.scene=idx; state.current=0;
+    applySceneMeta(); renderDock(); setSky(); rebuildHotspots();
+    panel.classList.remove('show');
+    showToast('已切换到「'+SCENES[idx].name+'」');
+  }
+
+  /* ---- 组件：文字标签 ---- */
+  AFRAME.registerComponent('canvas-label',{
+    schema:{text:{default:''}},
+    init:function(){
+      const THREE=AFRAME.THREE, canvas=document.createElement('canvas');
+      canvas.width=512; canvas.height=128; const ctx=canvas.getContext('2d');
+      function roundRect(x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y);
+        ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r);
+        ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
+      ctx.clearRect(0,0,512,128);
+      ctx.fillStyle='rgba(4,12,23,0.86)'; roundRect(8,20,496,88,20); ctx.fill();
+      ctx.strokeStyle='rgba(247,162,59,0.9)'; ctx.lineWidth=3; roundRect(8,20,496,88,20); ctx.stroke();
+      ctx.font='bold 36px "Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif';
+      ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillStyle='#f5fbff';
+      ctx.fillText(this.data.text,256,66);
+      const tex=new THREE.CanvasTexture(canvas); tex.colorSpace=THREE.SRGBColorSpace;
+      const mat=new THREE.MeshBasicMaterial({map:tex,transparent:true,depthTest:false});
+      const mesh=new THREE.Mesh(new THREE.PlaneGeometry(1.75,.44),mat);
+      mesh.position.set(0,-0.38,0); mesh.renderOrder=2;
+      this.el.object3D.add(mesh);
+    }
+  });
+
+  /* ---- 组件：热点 ---- */
+  AFRAME.registerComponent('hotspot',{
+    schema:{yaw:{default:0},pitch:{default:0},index:{default:0}},
+    init:function(){
+      const THREE=AFRAME.THREE, r=8.4;
+      const yaw=THREE.MathUtils.degToRad(this.data.yaw), pitch=THREE.MathUtils.degToRad(this.data.pitch);
+      const x=r*Math.sin(yaw)*Math.cos(pitch), y=1.6+r*Math.sin(pitch), z=-r*Math.cos(yaw)*Math.cos(pitch);
+      this.el.object3D.position.set(x,y,z);
+      this.el.setAttribute('look-at','#head');
+      const ring=document.createElement('a-ring');
+      ring.setAttribute('geometry','primitive: ring; radiusInner: 0.21; radiusOuter: 0.28; segmentsTheta: 40');
+      ring.setAttribute('material','shader: flat; color: #f7a23b; side: double; opacity: 1');
+      ring.setAttribute('animation__pulse','property: scale; to: 1.16 1.16 1.16; dir: alternate; dur: 1200; loop: true; easing: easeInOutSine');
+      this.el.appendChild(ring);
+      const glow=document.createElement('a-circle');
+      glow.setAttribute('geometry','primitive: circle; radius: 0.58; segments: 32');
+      glow.setAttribute('material','shader: flat; color: #f7a23b; transparent: true; opacity: 0.08; side: double');
+      this.el.appendChild(glow);
+      const hit=document.createElement('a-circle');
+      hit.setAttribute('geometry','primitive: circle; radius: 1.0; segments: 24');
+      hit.setAttribute('material','shader: flat; color: #000; transparent: true; opacity: 0.001; side: double');
+      this.el.appendChild(hit);
+      const activate=(e)=>{ if(e)e.stopPropagation(); focusSpot(this.data.index); openCard(this.data.index); };
+      this.el.addEventListener('click',activate);
+      [ring,glow,hit].forEach(n=>n.addEventListener('click',activate));
+    }
+  });
+
+  /* ================= 注入 A-Frame 场景 ================= */
+  document.getElementById('stage').innerHTML =
+    '<a-scene embedded vr-mode-ui="enabled: false"'+
+    ' renderer="antialias: true; colorManagement: true; maxCanvasWidth: 2048; maxCanvasHeight: 2048"'+
+    ' background="color: #071018">'+
+      '<a-sky id="skyEl"></a-sky>'+
+      '<a-entity id="cameraRig" position="0 1.6 0">'+
+        '<a-entity id="head" camera look-controls="reverseMouseDrag: true; touchEnabled: true; magicWindowTrackingEnabled: true"'+
+          ' cursor="rayOrigin: mouse; fuse: false" raycaster="objects: .clickable; far: 1000"></a-entity>'+
+      '</a-entity>'+
+    '</a-scene>';
+
+  /* ================= 场景装配 ================= */
+  const sceneEl=document.querySelector('a-scene');
+  skyEl=document.getElementById('skyEl');
+
+  sceneEl.addEventListener('loaded',()=>{
+    document.getElementById('loader').classList.add('hide');
+    setSky(); rebuildHotspots(); bindCanvas();
+  });
+  setTimeout(()=>document.getElementById('loader').classList.add('hide'),3500);
+
+  /* 画布点击拾取 */
+  function indexFromObject(obj){
+    while(obj){ const el=obj.el; if(el&&el.dataset&&el.dataset.index!==undefined) return Number(el.dataset.index); obj=obj.parent; }
+    return -1;
+  }
+  function pickHotspot(cx,cy){
+    const camEl=document.getElementById('head'); if(!camEl) return;
+    const camera=camEl.getObject3D('camera'); if(!camera) return;
+    const THREE=AFRAME.THREE;
+    const ndc=new THREE.Vector2((cx/window.innerWidth)*2-1, -(cy/window.innerHeight)*2+1);
+    const ray=new THREE.Raycaster(); ray.setFromCamera(ndc,camera);
+    const hits=ray.intersectObjects(sceneEl.object3D.children,true);
+    for(const h of hits){ const idx=indexFromObject(h.object); if(idx>=0){ focusSpot(idx); openCard(idx); return; } }
+  }
+  let pointerDown=null;
+  function bindCanvas(){
+    const canvas=sceneEl.canvas; if(!canvas||canvas.dataset.bound==='1') return;
+    canvas.dataset.bound='1'; canvas.style.cursor='grab';
+    canvas.addEventListener('pointerdown',e=>{ lookAnimToken++; pointerDown={x:e.clientX,y:e.clientY,t:Date.now()}; });
+    canvas.addEventListener('pointerup',e=>{
+      if(!pointerDown) return;
+      const moved=Math.hypot(e.clientX-pointerDown.x,e.clientY-pointerDown.y), held=Date.now()-pointerDown.t;
+      pointerDown=null; if(moved>8||held>500) return;
+      pickHotspot(e.clientX,e.clientY);
+    });
+  }
+
+  /* ================= 上传 / 生成 ================= */
+  const fileInput=document.getElementById('fileInput');
+  document.getElementById('uploadBtn').addEventListener('click',()=>fileInput.click());
+  fileInput.addEventListener('change',()=>{
+    const f=fileInput.files&&fileInput.files[0]; if(!f) return;
+    const reader=new FileReader();
+    reader.onload=()=>{
+      const sc=SCENES[state.scene];
+      state.photos[sc.id]=reader.result;
+      state.skyIsPhoto[sc.id]=true;
+      setSky(); applySceneMeta();
+      showToast('已把「'+sc.name+'」背景替换为本机照片（仅本次会话有效）');
+    };
+    reader.readAsDataURL(f);
+    fileInput.value='';
+  });
+  document.getElementById('regenBtn').addEventListener('click',()=>{
+    const sc=SCENES[state.scene];
+    delete state.photos[sc.id]; state.skyIsPhoto[sc.id]=false;
+    setSky(); applySceneMeta();
+    showToast('已重新生成示意场景图');
+  });
+
+  /* ================= 按钮 ================= */
+  document.getElementById('closeBtn').addEventListener('click',()=>panel.classList.remove('show'));
+  document.getElementById('prevBtn').addEventListener('click',()=>{ focusSpot(state.current-1); openCard(state.current-1); });
+  document.getElementById('nextBtn').addEventListener('click',()=>{ focusSpot(state.current+1); openCard(state.current+1); });
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape') panel.classList.remove('show'); });
+
+  document.getElementById('resetBtn').addEventListener('click',()=>{
+    focusSpot(0); showToast('镜头已转回起点');
+  });
+
+  function enterVR(){
+    if(!sceneEl||!sceneEl.enterVR){ showToast('已进入环视模式：拖动查看，点击光点打开任务卡'); return; }
+    try{
+      const p=sceneEl.enterVR();
+      if(p&&p.catch) p.catch(()=>showToast('当前设备不支持头显 VR，已保持环视模式'));
+    }catch(e){ showToast('当前设备不支持头显 VR，已保持环视模式'); }
+  }
+  document.getElementById('vrBtn').addEventListener('click',()=>{
+    document.getElementById('intro').classList.add('hide'); enterVR();
+  });
+  document.getElementById('startBtn').addEventListener('click',()=>{
+    document.getElementById('intro').classList.add('hide'); openCard(0);
+  });
+  document.getElementById('introVrBtn').addEventListener('click',()=>{
+    document.getElementById('intro').classList.add('hide'); enterVR();
+  });
+
+  /* 初始化坞与文案 */
+  applySceneMeta(); renderDock();
+})();
+</script>
+</body>
+</html>
